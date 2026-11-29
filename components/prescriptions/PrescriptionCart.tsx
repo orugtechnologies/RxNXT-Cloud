@@ -102,6 +102,12 @@ const QUICK_FREQUENCIES = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', 'OD', 'SOS'];
 const QUICK_DURATIONS = ['3 days', '5 days', '7 days', '10 days', '15 days', '1 month'];
 const QUICK_INSTRUCTIONS = ['After Food', 'Before Food', 'At bedtime', 'SOS'];
 
+// Helper to strip redundant parenthetical text (e.g. "1-0-1 (Morning-Night)" -> "1-0-1")
+export function cleanFrequencyNotation(freq?: string | null): string {
+  if (!freq) return '';
+  return freq.replace(/\s*\([^)]*\)/g, '').trim() || freq;
+}
+
 export default function PrescriptionCart({ medicines, items, onUpdate, onRemove }: CartProps) {
   const medList = items || medicines || [];
   
@@ -259,8 +265,11 @@ export default function PrescriptionCart({ medicines, items, onUpdate, onRemove 
                         {/* Inline Summary Badges */}
                         <div className="flex items-center gap-1.5 flex-wrap shrink-0">
                           {med.frequency ? (
-                            <span className="px-2 py-0.5 rounded text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 shadow-2xs">
-                              {med.frequency}
+                            <span 
+                              className="px-2 py-0.5 rounded text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 shadow-2xs"
+                              title={med.frequency}
+                            >
+                              {cleanFrequencyNotation(med.frequency)}
                             </span>
                           ) : (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
@@ -347,7 +356,7 @@ export default function PrescriptionCart({ medicines, items, onUpdate, onRemove 
                                 type="button"
                                 onClick={() => handleFrequencySelect(med, q)}
                                 className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-all shadow-2xs ${
-                                  med.frequency === q
+                                  cleanFrequencyNotation(med.frequency) === q
                                     ? 'bg-blue-600 text-white shadow-xs'
                                     : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300'
                                 }`}

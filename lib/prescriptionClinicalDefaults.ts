@@ -12,7 +12,7 @@ export function getSmartClinicalDefaults(name: string, genericName?: string): {
   // 1. PPIs / Antacids (Pan-D, Pantoprazole, Omez, Omeprazole, Rabeprazole, etc.)
   if (/pan[-\s]?d|pantop|omez|omepra|rabepra|esomepra|gelusil|digene|sucra|antacid|rantac|ranitidine/i.test(combined)) {
     return {
-      frequency: '1-0-0 (Morning)',
+      frequency: '1-0-0',
       duration: '5 Days',
       instructions: 'Before Food (Empty Stomach)',
     };
@@ -21,7 +21,7 @@ export function getSmartClinicalDefaults(name: string, genericName?: string): {
   // 2. Analgesics / Antipyretics (Paracetamol, Dolo, Calpol, Crocin, SOS, Combiflam, etc.)
   if (/paracetamol|dolo|calpol|sos|crocin|pcm|combiflam|ibuprofen|mefenamic|acetaminophen|ketorolac/i.test(combined)) {
     return {
-      frequency: 'SOS (As Needed)',
+      frequency: 'SOS',
       duration: '3 Days',
       instructions: 'After Food',
     };
@@ -29,7 +29,7 @@ export function getSmartClinicalDefaults(name: string, genericName?: string): {
 
   // 3. Standard Evidence-based Default for all other medicines
   return {
-    frequency: '1-0-1 (Morning-Night)',
+    frequency: '1-0-1',
     duration: '5 Days',
     instructions: 'After Food',
   };

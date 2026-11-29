@@ -63,7 +63,7 @@ export interface PrescriptionPDFData {
  */
 export function formatScheduleDescription(freq?: string): string {
   if (!freq) return '-';
-  const clean = freq.trim();
+  const clean = freq.replace(/\s*\([^)]*\)/g, '').trim() || freq.trim();
   
   if (/^[0-9]+-[0-9]+-[0-9]+$/.test(clean)) {
     const [m, a, n] = clean.split('-');
