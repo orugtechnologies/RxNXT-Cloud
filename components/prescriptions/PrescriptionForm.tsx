@@ -173,15 +173,11 @@ export default function PrescriptionForm({
                       </div>
                     </div>
 
-                    {/* Allergy Tag */}
-                    {patient.allergies ? (
+                    {/* Allergy Tag (if documented) */}
+                    {patient.allergies && (
                       <span className="bg-rose-100 text-rose-800 border border-rose-300 px-2 py-0.5 rounded text-xs font-bold flex items-center gap-1">
                         <AlertCircle size={12} className="text-rose-600" />
                         Allergy: {patient.allergies}
-                      </span>
-                    ) : (
-                      <span className="bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded text-xs font-semibold">
-                        NKDA (No Known Allergies)
                       </span>
                     )}
                   </div>

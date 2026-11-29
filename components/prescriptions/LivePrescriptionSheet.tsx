@@ -190,13 +190,9 @@ export default function LivePrescriptionSheet({
                     <Calendar size={11} className="text-slate-400" />
                     {formattedDate}
                   </span>
-                  {patient?.allergies ? (
+                  {patient?.allergies && (
                     <span className="bg-rose-100 text-rose-800 border border-rose-300 px-1.5 py-0.5 rounded text-[9px] font-bold">
                       Allergy: {patient.allergies}
-                    </span>
-                  ) : (
-                    <span className="bg-white text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[9px] font-extrabold shadow-2xs">
-                      NKDA
                     </span>
                   )}
                 </div>

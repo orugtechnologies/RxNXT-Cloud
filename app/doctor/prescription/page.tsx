@@ -643,16 +643,11 @@ function PrescriptionWorkflowContent() {
                         </p>
                         <p className="text-sm text-gray-500 mt-1">{patient.phone}</p>
 
-                        {/* Drug Allergy / NKDA Guardrail */}
-                        {patient.allergies ? (
+                        {/* Drug Allergy Alert (if documented) */}
+                        {patient.allergies && (
                           <div className="mt-2.5 flex items-center gap-1.5 p-2 bg-rose-50 border border-rose-300 rounded-lg text-rose-800 text-xs font-bold animate-pulse">
                             <AlertCircle size={14} className="text-rose-600 shrink-0" />
                             <span>Allergy Alert: {patient.allergies}</span>
-                          </div>
-                        ) : (
-                          <div className="mt-2.5 flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 border border-blue-200 rounded-md text-blue-700 text-xs font-semibold">
-                            <span className="w-2 h-2 rounded-full bg-blue-600 inline-block shrink-0"></span>
-                            <span>NKDA (No Known Drug Allergies)</span>
                           </div>
                         )}
 
