@@ -110,7 +110,11 @@ export default function ReviewPrescriptionModal({
       const res = await fetch('/api/prescriptions/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prescriptionId, overridePhone: targetPhone })
+        body: JSON.stringify({
+          prescriptionId,
+          overridePhone: targetPhone,
+          pdfBase64: pdfBase64 || undefined
+        })
       });
       
       if (!res.ok) {
@@ -119,6 +123,7 @@ export default function ReviewPrescriptionModal({
       }
 
       setSendSuccess(true);
+      setSendError(null);
       if (showAlert) {
         if (timeTakenSeconds) {
           alert(`✅ Prescription sent successfully to ${targetPhone || patient.phone}! (Completed in ${timeTakenSeconds} seconds 🚀)`);
@@ -225,6 +230,16 @@ export default function ReviewPrescriptionModal({
               <p className="text-slate-600 font-medium pt-1">
                 You can download the prescription PDF directly below to print or share with the patient.
               </p>
+            </div>
+          )}
+
+          {sendSuccess && !sendError && (
+            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs text-emerald-800 flex items-center gap-2">
+              <CheckCircle size={16} className="text-emerald-600 shrink-0" />
+              <div>
+                <p className="font-bold">Prescription Sent via WhatsApp</p>
+                <p className="text-emerald-700 text-[11px]">Official NMC-compliant PDF delivered to {targetPhone || patient.phone}.</p>
+              </div>
             </div>
           )}
           
