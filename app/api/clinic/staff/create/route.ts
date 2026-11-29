@@ -5,9 +5,8 @@ import bcrypt from 'bcryptjs';
 
 export async function POST(request: Request) {
   const admin = await getAuthenticatedUser();
-  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
-  if (!admin || !allowedRoles.includes(admin.role?.toLowerCase())) {
-    return NextResponse.json({ error: 'Unauthorized: Admin or Doctor privileges required to create staff.' }, { status: 401 });
+  if (!admin || (!admin.isClinicAdmin && admin.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can create support staff.' }, { status: 403 });
   }
 
   try {

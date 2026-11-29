@@ -5,8 +5,8 @@ import { prisma } from '@/lib/prisma';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
-  if (!user || (user.role !== 'clinic_admin' && user.role !== 'doctor' && user.role !== 'superadmin')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user || (!user.isClinicAdmin && user.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can view support staff.' }, { status: 403 });
   }
 
   try {

@@ -17,6 +17,8 @@ export function useAuth() {
         role: (session.user as any).role as string ?? 'doctor',
         status: (session.user as any).status as string ?? 'ACTIVE',
         clinic_id: (session.user as any).clinicId as string,
+        isClinicAdmin: Boolean((session.user as any).isClinicAdmin),
+        isClinicOwner: Boolean((session.user as any).isClinicOwner),
       }
     : null;
 
@@ -35,6 +37,8 @@ export function useAuth() {
     user,
     profile,
     role: user?.role,
+    isClinicAdmin: user?.isClinicAdmin ?? false,
+    isClinicOwner: user?.isClinicOwner ?? false,
     clinicId: user?.clinic_id,
     isLoading,
     signOut,

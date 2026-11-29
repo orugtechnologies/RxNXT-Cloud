@@ -13,13 +13,22 @@ import { Suspense } from 'react';
 interface AppSidebarProps {
   userRole: string;
   userName: string;
+  isClinicAdmin?: boolean;
   collapsed: boolean;
   onToggle: () => void;
   sidebarState?: SidebarState;
   onSetSidebarState?: (state: SidebarState) => void;
 }
 
-function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRole?: string }) {
+function SidebarNavigation({ 
+  collapsed, 
+  userRole,
+  isClinicAdmin 
+}: { 
+  collapsed: boolean, 
+  userRole?: string,
+  isClinicAdmin?: boolean 
+}) {
   const pathname = usePathname() || '';
   const searchParams = useSearchParams();
   const tab = searchParams ? searchParams.get('tab') : null;
@@ -88,36 +97,46 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
       }
     ];
   } else {
-    // Default: Doctor & Clinic Owner (Clinical prescription workspace + clinic management)
-    navGroups = [
-      {
-        label: 'Clinical',
-        items: [
-          { name: 'Dashboard', href: '/doctor/dashboard', icon: LayoutDashboard },
-          { name: 'New Prescription', href: '/doctor/prescription', icon: FilePlus },
-          { name: 'Lab Reports', href: '/lab/dashboard', icon: FlaskConical },
-          { name: 'Patients', href: '/doctor/patients', icon: Users },
-          { name: 'Templates', href: '/doctor/prescription?tab=templates', icon: BookOpen },
-        ]
-      },
-      {
-        label: 'Insights & Tools',
-        items: [
-          { name: 'Analytics', href: '/doctor/analytics', icon: Activity },
-        ]
-      },
-      {
-        label: 'Administration',
-        items: [
-          { name: 'Manage Doctors', href: '/admin/team', icon: Stethoscope },
-          { name: 'Support Staff', href: '/admin/staff', icon: UserCog },
-          { name: 'Billing & Invoices', href: '/admin/billing', icon: ReceiptText },
-          { name: 'Subscription & Plans', href: '/admin/subscription', icon: CreditCard },
-          { name: 'Clinic Settings', href: '/admin/settings', icon: Settings },
-          { name: 'Clinic Drugs', href: '/admin/drugs', icon: Pill },
-        ]
-      }
-    ];
+    // Doctors: Clinical Workflow
+    const clinicalGroup = {
+      label: 'Clinical',
+      items: [
+        { name: 'Dashboard', href: '/doctor/dashboard', icon: LayoutDashboard },
+        { name: 'New Prescription', href: '/doctor/prescription', icon: FilePlus },
+        { name: 'Lab Reports', href: '/lab/dashboard', icon: FlaskConical },
+        { name: 'Patients', href: '/doctor/patients', icon: Users },
+        { name: 'Templates', href: '/doctor/prescription?tab=templates', icon: BookOpen },
+      ]
+    };
+
+    if (isClinicAdmin) {
+      // Clinic Owner / Doctor with Administration Privileges
+      navGroups = [
+        clinicalGroup,
+        {
+          label: 'Insights & Tools',
+          items: [
+            { name: 'Analytics', href: '/doctor/analytics', icon: Activity },
+          ]
+        },
+        {
+          label: 'Administration',
+          items: [
+            { name: 'Manage Doctors', href: '/admin/team', icon: Stethoscope },
+            { name: 'Support Staff', href: '/admin/staff', icon: UserCog },
+            { name: 'Billing & Invoices', href: '/admin/billing', icon: ReceiptText },
+            { name: 'Subscription & Plans', href: '/admin/subscription', icon: CreditCard },
+            { name: 'Clinic Settings', href: '/admin/settings', icon: Settings },
+            { name: 'Clinic Drugs', href: '/admin/drugs', icon: Pill },
+          ]
+        }
+      ];
+    } else {
+      // Associate / Additional Doctor: Clinical workflow ONLY (No clinic administration)
+      navGroups = [
+        clinicalGroup
+      ];
+    }
   }
 
   return (
@@ -213,6 +232,7 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
 export default function AppSidebar({ 
   userRole, 
   userName, 
+  isClinicAdmin,
   collapsed, 
   onToggle,
   sidebarState,
@@ -221,6 +241,7 @@ export default function AppSidebar({
   const { signOut } = useAuth();
   const safeRole = (userRole || 'doctor').toLowerCase();
   const safeUserName = userName || 'User';
+  const isDoctorAdmin = Boolean(isClinicAdmin);
 
   const isHidden = sidebarState === 'hidden';
   const isCompact = sidebarState === 'compact' || (!sidebarState && collapsed);
@@ -304,7 +325,7 @@ export default function AppSidebar({
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-6 space-y-2">
         <Suspense fallback={<div className="p-4 text-center text-slate-500 text-sm">Loading...</div>}>
-          <SidebarNavigation collapsed={isCompact} userRole={safeRole} />
+          <SidebarNavigation collapsed={isCompact} userRole={safeRole} isClinicAdmin={isDoctorAdmin} />
         </Suspense>
       </nav>
 
@@ -317,7 +338,11 @@ export default function AppSidebar({
           {!isCompact && (
             <div className="min-w-0 flex-1 overflow-hidden">
               <p className="text-sm font-medium text-slate-900 truncate">{safeUserName}</p>
-              <p className="text-xs text-slate-500 capitalize truncate">{safeRole.replace(/_/g, ' ')}</p>
+              <p className="text-xs text-slate-500 capitalize truncate">
+                {safeRole === 'doctor' 
+                  ? (isDoctorAdmin ? 'Clinic Owner & Doctor' : 'Doctor') 
+                  : safeRole.replace(/_/g, ' ')}
+              </p>
             </div>
           )}
         </div>

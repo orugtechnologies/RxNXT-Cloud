@@ -396,7 +396,7 @@ export default function TeamManagementPage() {
                     Added {new Date(doctor.createdAt).toLocaleDateString()}
                   </span>
 
-                  {!isAdmin ? (
+                  {!(doctor.isOwner || doctor.role === 'clinic_admin') ? (
                     <button
                       onClick={() => handleToggleStatus(doctor)}
                       disabled={togglingId === doctor.id}
@@ -416,7 +416,7 @@ export default function TeamManagementPage() {
                     </button>
                   ) : (
                     <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                      Clinic Admin
+                      {doctor.isOwner ? 'Clinic Owner' : 'Clinic Admin'}
                     </span>
                   )}
                 </div>

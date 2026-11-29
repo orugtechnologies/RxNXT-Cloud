@@ -80,6 +80,11 @@ export default function DashboardLayout({
       router.push('/lab/dashboard');
       return null;
     }
+    // Block non-admin associate doctors from accessing clinic administration pages
+    if (user.role === 'doctor' && !user.isClinicAdmin && path.startsWith('/admin')) {
+      router.push('/doctor/dashboard');
+      return null;
+    }
   }
 
   const isHidden = sidebarState === 'hidden';
@@ -148,6 +153,7 @@ export default function DashboardLayout({
         <AppSidebar 
           userRole={user.role} 
           userName={profile?.full_name || user.email} 
+          isClinicAdmin={user.isClinicAdmin}
           collapsed={isCompact} 
           sidebarState={sidebarState}
           onSetSidebarState={setSidebarState}

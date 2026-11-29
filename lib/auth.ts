@@ -36,6 +36,16 @@ export const authOptions: NextAuthOptions = {
         const isValid = await bcrypt.compare(credentials.password, user.password);
         if (!isValid) return null;
 
+        const isClinicOwner = Boolean(
+          user.clinic?.email && 
+          user.clinic.email.toLowerCase().trim() === cleanEmail
+        );
+        const isClinicAdmin = 
+          user.role === 'clinic_admin' || 
+          user.role === 'admin' || 
+          user.role === 'superadmin' || 
+          isClinicOwner;
+
         return {
           id: user.id,
           email: user.email,
@@ -44,6 +54,8 @@ export const authOptions: NextAuthOptions = {
           status: user.status,
           clinicId: user.clinicId,
           clinicName: user.clinic?.name || 'RxNXT Platform',
+          isClinicAdmin,
+          isClinicOwner,
         };
       },
     }),
@@ -63,7 +75,26 @@ export const authOptions: NextAuthOptions = {
         token.status = (user as any).status;
         token.clinicId = (user as any).clinicId;
         token.clinicName = (user as any).clinicName;
+        token.isClinicAdmin = (user as any).isClinicAdmin;
+        token.isClinicOwner = (user as any).isClinicOwner;
       }
+
+      // If token is missing isClinicAdmin (e.g. existing active session), dynamically resolve it
+      if (token.isClinicAdmin === undefined && token.email && token.clinicId) {
+        try {
+          const clinic = await prisma.clinic.findUnique({
+            where: { id: token.clinicId as string },
+            select: { email: true }
+          });
+          const cleanEmail = (token.email as string).toLowerCase().trim();
+          const isOwner = Boolean(clinic?.email && clinic.email.toLowerCase().trim() === cleanEmail);
+          token.isClinicOwner = isOwner;
+          token.isClinicAdmin = token.role === 'clinic_admin' || token.role === 'admin' || token.role === 'superadmin' || isOwner;
+        } catch (e) {
+          token.isClinicAdmin = token.role === 'clinic_admin' || token.role === 'admin' || token.role === 'superadmin';
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
@@ -74,6 +105,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).status = token.status as string;
         (session.user as any).clinicId = token.clinicId as string;
         (session.user as any).clinicName = token.clinicName as string;
+        (session.user as any).isClinicAdmin = (token.isClinicAdmin as boolean) ?? false;
+        (session.user as any).isClinicOwner = (token.isClinicOwner as boolean) ?? false;
       }
       return session;
     },

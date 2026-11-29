@@ -14,6 +14,8 @@ export interface AuthenticatedUser {
   clinicId: string;
   fullName: string | null;
   clinicName: string | null;
+  isClinicAdmin: boolean;
+  isClinicOwner: boolean;
 }
 
 /**
@@ -28,9 +30,11 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
   let clinicId = user.clinicId ?? '';
   let clinicName = user.clinicName ?? null;
   const email = user.email?.toLowerCase().trim() ?? '';
+  let isClinicAdmin = typeof user.isClinicAdmin === 'boolean' ? user.isClinicAdmin : (user.role === 'clinic_admin' || user.role === 'admin' || user.role === 'superadmin');
+  let isClinicOwner = typeof user.isClinicOwner === 'boolean' ? user.isClinicOwner : false;
 
-  // Auto-heal clinicId if missing from session
-  if (!clinicId && email) {
+  // Auto-heal clinicId and isClinicAdmin if missing from session
+  if ((!clinicId || user.isClinicAdmin === undefined) && email) {
     try {
       const dbUser = await prisma.user.findUnique({
         where: { email },
@@ -39,9 +43,12 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
       if (dbUser?.clinicId) {
         clinicId = dbUser.clinicId;
         clinicName = dbUser.clinic?.name || clinicName;
+        const isOwner = Boolean(dbUser.clinic?.email && dbUser.clinic.email.toLowerCase().trim() === email);
+        isClinicOwner = isOwner;
+        isClinicAdmin = dbUser.role === 'clinic_admin' || dbUser.role === 'admin' || dbUser.role === 'superadmin' || isOwner;
       }
     } catch (e) {
-      console.error('Failed to resolve clinicId from DB:', e);
+      console.error('Failed to resolve clinicId/isClinicAdmin from DB:', e);
     }
   }
 
@@ -58,5 +65,7 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
     clinicId,
     fullName: user.name ?? null,
     clinicName,
+    isClinicAdmin,
+    isClinicOwner,
   };
 }

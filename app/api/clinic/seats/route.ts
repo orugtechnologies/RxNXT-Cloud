@@ -49,9 +49,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
-  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
-  if (!user || !allowedRoles.includes(user.role?.toLowerCase())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user || (!user.isClinicAdmin && user.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can purchase doctor seats.' }, { status: 403 });
   }
 
   try {

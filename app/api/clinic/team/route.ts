@@ -5,12 +5,17 @@ import bcrypt from 'bcryptjs';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
-  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
-  if (!user || !allowedRoles.includes(user.role?.toLowerCase())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user || (!user.isClinicAdmin && user.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only clinic administrators can view team management.' }, { status: 403 });
   }
 
   try {
+    const clinic = await prisma.clinic.findUnique({
+      where: { id: user.clinicId },
+      select: { email: true }
+    });
+    const clinicOwnerEmail = clinic?.email?.toLowerCase().trim();
+
     const team = await prisma.user.findMany({
       where: { 
         clinicId: user.clinicId,
@@ -32,7 +37,12 @@ export async function GET() {
       orderBy: { createdAt: 'desc' }
     });
 
-    return NextResponse.json({ team });
+    const enrichedTeam = team.map(doc => ({
+      ...doc,
+      isOwner: Boolean(clinicOwnerEmail && doc.email.toLowerCase().trim() === clinicOwnerEmail)
+    }));
+
+    return NextResponse.json({ team: enrichedTeam });
   } catch (error: any) {
     console.error('Error fetching team:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
@@ -41,9 +51,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const admin = await getAuthenticatedUser();
-  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
-  if (!admin || !allowedRoles.includes(admin.role?.toLowerCase())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!admin || (!admin.isClinicAdmin && admin.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can add new doctors.' }, { status: 403 });
   }
 
   try {
@@ -173,9 +182,8 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   const admin = await getAuthenticatedUser();
-  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
-  if (!admin || !allowedRoles.includes(admin.role?.toLowerCase())) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!admin || (!admin.isClinicAdmin && admin.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can modify doctor accounts.' }, { status: 403 });
   }
 
   try {
@@ -197,6 +205,15 @@ export async function PATCH(request: Request) {
     // Prevent admin from deactivating their own account
     if (doctor.id === admin.id) {
       return NextResponse.json({ error: 'You cannot change your own admin account status' }, { status: 400 });
+    }
+
+    // Prevent deactivating the clinic owner
+    const clinic = await prisma.clinic.findUnique({
+      where: { id: admin.clinicId },
+      select: { email: true }
+    });
+    if (clinic?.email && doctor.email.toLowerCase().trim() === clinic.email.toLowerCase().trim()) {
+      return NextResponse.json({ error: 'The clinic owner account cannot be deactivated' }, { status: 400 });
     }
 
     const updated = await prisma.user.update({

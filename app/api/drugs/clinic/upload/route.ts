@@ -5,8 +5,8 @@ import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
-  if (!user || user.role !== 'clinic_admin') {
-    return NextResponse.json({ error: 'Unauthorized. Only clinic admins can upload custom drugs.' }, { status: 401 });
+  if (!user || (!user.isClinicAdmin && user.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can upload custom drugs.' }, { status: 403 });
   }
 
   try {

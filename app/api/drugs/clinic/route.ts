@@ -20,8 +20,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
-  if (!user || user.role !== 'clinic_admin') {
-    return NextResponse.json({ error: 'Unauthorized. Only clinic admins can add custom drugs.' }, { status: 401 });
+  if (!user || (!user.isClinicAdmin && user.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can add custom drugs.' }, { status: 403 });
   }
 
   try {
@@ -52,8 +52,8 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   const user = await getAuthenticatedUser();
-  if (!user || user.role !== 'clinic_admin') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user || (!user.isClinicAdmin && user.role !== 'superadmin')) {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can delete custom drugs.' }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);

@@ -32,10 +32,9 @@ export async function PUT(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  // Only clinic administrators and doctors can modify clinic branding and profile
-  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
-  if (!allowedRoles.includes(user.role.toLowerCase())) {
-    return NextResponse.json({ error: 'Forbidden: Admin or Doctor access required to update clinic profile.' }, { status: 403 });
+  // Only clinic administrators and owner can modify clinic branding and profile
+  if (!user.isClinicAdmin && user.role !== 'superadmin') {
+    return NextResponse.json({ error: 'Forbidden: Only the clinic owner or administrator can update clinic profile and branding.' }, { status: 403 });
   }
 
   try {

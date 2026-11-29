@@ -116,6 +116,7 @@ export default function DoctorLayout({
         <AppSidebar 
           userRole={user.role} 
           userName={profile?.full_name || user.email} 
+          isClinicAdmin={user.isClinicAdmin}
           collapsed={isCompact} 
           sidebarState={sidebarState}
           onSetSidebarState={setSidebarState}
