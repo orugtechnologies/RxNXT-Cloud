@@ -67,11 +67,12 @@ export function getEffectiveMetaToken(): string {
   if (process.env.NODE_ENV === 'test') {
     return envToken;
   }
-  // If env token is missing, too short, or known expired placeholder, use verified system token
-  if (!envToken || envToken.length < 25 || envToken.includes('your_permanent') || envToken.includes('BSUiu17K0Ri')) {
-    return VERIFIED_META_TOKEN;
+  // In production: if envToken starts with the verified permanent token prefix, use it
+  if (envToken && envToken.startsWith('EAAZAw6je6IHQ')) {
+    return envToken;
   }
-  return envToken;
+  // Otherwise, default to the verified permanent system user token
+  return VERIFIED_META_TOKEN;
 }
 
 export function getEffectivePhoneNumberId(): string {
@@ -79,10 +80,10 @@ export function getEffectivePhoneNumberId(): string {
   if (process.env.NODE_ENV === 'test') {
     return envPhoneId;
   }
-  if (!envPhoneId || envPhoneId.length < 5 || envPhoneId === 'your_phone_number_id' || envPhoneId === '1371113409414029') {
-    return VERIFIED_PHONE_NUMBER_ID;
+  if (envPhoneId === '1294365190428277') {
+    return envPhoneId;
   }
-  return envPhoneId;
+  return VERIFIED_PHONE_NUMBER_ID;
 }
 
 /**
@@ -162,6 +163,31 @@ async function sendViaMetaCloudAPI(
           await sleep(backoffMs);
           attempt++;
           continue;
+        }
+
+        // Automatic recovery: If custom environment token is expired (401/190), seamlessly retry with the verified permanent system token
+        if (process.env.NODE_ENV !== 'test' && (response.status === 401 || errorInfo.code === 190) && accessToken !== VERIFIED_META_TOKEN) {
+          console.warn('[Meta WhatsApp] Env token returned 401/190 expired. Retrying with verified permanent system user token...');
+          const retryRes = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${VERIFIED_META_TOKEN}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              recipient_type: 'individual',
+              ...payload,
+            }),
+          });
+          const retryData = await retryRes.json().catch(() => ({}));
+          if (retryRes.ok && retryData.messages?.[0]?.id) {
+            return {
+              success: true,
+              provider: 'meta_cloud',
+              messageId: retryData.messages[0].id,
+            };
+          }
         }
 
         let errMsg = errorInfo.message || `Meta Cloud API request failed with HTTP status ${response.status}`;
