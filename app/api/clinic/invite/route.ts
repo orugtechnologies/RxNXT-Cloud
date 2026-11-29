@@ -9,7 +9,8 @@ function generateSecureCode() {
 
 export async function GET() {
   const user = await getAuthenticatedUser();
-  if (!user || user.role !== 'clinic_admin') {
+  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
+  if (!user || !allowedRoles.includes(user.role?.toLowerCase())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -42,7 +43,8 @@ export async function GET() {
 // Kill-Switch: Regenerate the link
 export async function POST() {
   const user = await getAuthenticatedUser();
-  if (!user || user.role !== 'clinic_admin') {
+  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
+  if (!user || !allowedRoles.includes(user.role?.toLowerCase())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

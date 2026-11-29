@@ -5,7 +5,8 @@ import bcrypt from 'bcryptjs';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
-  if (!user || user.role !== 'clinic_admin') {
+  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
+  if (!user || !allowedRoles.includes(user.role?.toLowerCase())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -40,7 +41,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const admin = await getAuthenticatedUser();
-  if (!admin || admin.role !== 'clinic_admin') {
+  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
+  if (!admin || !allowedRoles.includes(admin.role?.toLowerCase())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -169,7 +171,8 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   const admin = await getAuthenticatedUser();
-  if (!admin || admin.role !== 'clinic_admin') {
+  const allowedRoles = ['clinic_admin', 'admin', 'doctor', 'superadmin'];
+  if (!admin || !allowedRoles.includes(admin.role?.toLowerCase())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
