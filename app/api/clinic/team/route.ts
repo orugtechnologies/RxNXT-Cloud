@@ -87,7 +87,9 @@ export async function POST(request: Request) {
       }, { status: 403 });
     }
 
-    const totalAllowedSeats = (clinic?.baseSeats || 3) + (clinic?.additionalSeats || 0);
+    const isTrial = clinic?.subscriptionTier === 'TRIAL';
+    const effectiveBaseSeats = isTrial ? Math.max(clinic?.baseSeats || 1, 3) : (clinic?.baseSeats || 1);
+    const totalAllowedSeats = effectiveBaseSeats + (clinic?.additionalSeats || 0);
     const activeDoctorCount = await prisma.user.count({
       where: {
         clinicId: admin.clinicId,

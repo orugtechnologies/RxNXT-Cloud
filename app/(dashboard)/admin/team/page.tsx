@@ -139,7 +139,7 @@ export default function TeamManagementPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setFormError(data.error || 'Failed to create doctor account');
+        setFormError(data.message || data.error || 'Failed to create doctor account');
         return;
       }
 
