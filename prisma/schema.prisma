@@ -31,7 +31,7 @@ model Clinic {
   subscriptionTier        String    @default("TRIAL") // TRIAL, SOLO_GP, SPECIALIST, POLYCLINIC_HUB
   prescriptionsCount      Int       @default(0)       // Incremented on every completed prescription
   trialPrescriptionCap    Int       @default(150)     // First 150 trial cap
-  baseSeats               Int       @default(1)
+  baseSeats               Int       @default(2)
   additionalSeats         Int       @default(0)
 
   // Prepaid WhatsApp Adherence Wallet

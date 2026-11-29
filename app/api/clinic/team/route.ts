@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     }
 
     const isTrial = clinic?.subscriptionTier === 'TRIAL';
-    const effectiveBaseSeats = isTrial ? Math.max(clinic?.baseSeats || 1, 3) : (clinic?.baseSeats || 1);
+    const effectiveBaseSeats = isTrial ? (clinic?.baseSeats ?? 2) : (clinic?.baseSeats || 1);
     const totalAllowedSeats = effectiveBaseSeats + (clinic?.additionalSeats || 0);
     const activeDoctorCount = await prisma.user.count({
       where: {

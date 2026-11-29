@@ -72,6 +72,7 @@ export async function POST(request: Request) {
             subscriptionStartedAt: now,
             trialEndsAt: null,
             subscriptionEndsAt: null,
+            baseSeats: 2,
           },
         });
         activeClinicId = newClinic.id;

@@ -279,7 +279,7 @@ export async function getClinicSubscription(clinicId: string): Promise<Subscript
   const trialPrescriptionCap = (activeClinic as any).trialPrescriptionCap ?? 150;
   const tier = (((activeClinic as any).subscriptionTier) || (isTrial ? 'TRIAL' : 'SOLO_GP')) as 'TRIAL' | 'SOLO_GP' | 'SPECIALIST' | 'POLYCLINIC_HUB';
   const whatsappCreditBalance = (activeClinic as any).whatsappCreditBalance ?? 0;
-  const baseSeats = (activeClinic as any).baseSeats ?? 1;
+  const baseSeats = (activeClinic as any).baseSeats ?? (isTrial ? 2 : 1);
   const additionalSeats = (activeClinic as any).additionalSeats ?? 0;
   const totalSeats = baseSeats + additionalSeats;
 

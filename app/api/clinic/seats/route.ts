@@ -28,12 +28,14 @@ export async function GET() {
       },
     });
 
-    const totalSeats = (clinic?.baseSeats || 1) + (clinic?.additionalSeats || 0);
+    const isTrial = clinic?.subscriptionTier === 'TRIAL';
+    const effectiveBaseSeats = clinic?.baseSeats ?? (isTrial ? 2 : 1);
+    const totalSeats = effectiveBaseSeats + (clinic?.additionalSeats || 0);
 
     return NextResponse.json({
       success: true,
       tier: clinic?.subscriptionTier || 'SOLO_GP',
-      baseSeats: clinic?.baseSeats || 1,
+      baseSeats: effectiveBaseSeats,
       additionalSeats: clinic?.additionalSeats || 0,
       totalSeats,
       activeDoctorCount,
