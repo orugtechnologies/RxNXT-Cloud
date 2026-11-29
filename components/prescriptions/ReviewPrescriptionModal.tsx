@@ -6,6 +6,7 @@ import { PrescribedMedicine } from './PrescriptionCart';
 import { Patient } from '../patients/PatientSearchUI';
 import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 import FeatureUpsellModal from '@/components/subscription/FeatureUpsellModal';
+import { formatDisplayRxId } from '@/lib/prescription-id';
 
 interface ReviewModalProps {
   patient: Patient;
@@ -184,7 +185,7 @@ export default function ReviewPrescriptionModal({
           </h2>
           {prescriptionId && (
             <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full text-xs font-mono font-bold mb-3 mx-auto">
-              <span>Rx ID: #{prescriptionId.slice(-6).toUpperCase()}</span>
+              <span>Rx ID: {formatDisplayRxId(prescriptionId).fullId} ({formatDisplayRxId(prescriptionId).shortId})</span>
             </div>
           )}
 
