@@ -157,9 +157,9 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
                   className={cn(
                     "flex items-center gap-3 py-2.5 transition-all duration-200 group relative",
                     isActive && !collapsed 
-                      ? "bg-blue-700 text-white shadow-sm pr-6 pl-4 rounded-lg mx-3 font-semibold" 
+                      ? "bg-blue-600 text-white shadow-sm pl-4 pr-3 rounded-l-xl rounded-r-none ml-3 mr-0 font-semibold z-10" 
                       : isActive && collapsed 
-                      ? "bg-blue-700 text-white rounded-lg mx-3 px-3 justify-center shadow-sm"
+                      ? "bg-blue-600 text-white rounded-l-xl rounded-r-none ml-2 mr-0 justify-center shadow-sm z-10"
                       : collapsed
                       ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900 mx-3 px-3 rounded-lg justify-center transition-colors font-medium"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 mx-3 px-3 rounded-lg transition-colors font-medium"
@@ -169,6 +169,30 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
                   
                   {!collapsed && (
                     <span className="font-medium whitespace-nowrap">{item.name}</span>
+                  )}
+
+                  {/* Canal Opening to River with Blue Connecting Bar */}
+                  {isActive && (
+                    <>
+                      {/* Top Inverted Canal Flare (widens mouth of canal into the river line) */}
+                      <svg 
+                        className="absolute -top-3 right-0 w-3 h-3 text-blue-600 pointer-events-none fill-current z-10" 
+                        viewBox="0 0 12 12"
+                      >
+                        <path d="M12 12 H0 A12 12 0 0 0 12 0 Z" />
+                      </svg>
+
+                      {/* Bottom Inverted Canal Flare (widens mouth of canal into the river line) */}
+                      <svg 
+                        className="absolute -bottom-3 right-0 w-3 h-3 text-blue-600 pointer-events-none fill-current z-10" 
+                        viewBox="0 0 12 12"
+                      >
+                        <path d="M12 0 H0 A12 12 0 0 1 12 12 Z" />
+                      </svg>
+
+                      {/* Vertical Blue Connecting Bar directly on dividing line bridging canal to river */}
+                      <span className="absolute right-0 -top-3 -bottom-3 w-1.5 bg-gradient-to-b from-blue-400 via-sky-300 to-blue-400 rounded-l-xs shadow-[0_0_8px_rgba(59,130,246,0.5)] z-20 pointer-events-none" />
+                    </>
                   )}
                   
                   {collapsed && (
@@ -278,7 +302,7 @@ export default function AppSidebar({
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-6 space-y-2">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-6 space-y-2">
         <Suspense fallback={<div className="p-4 text-center text-slate-500 text-sm">Loading...</div>}>
           <SidebarNavigation collapsed={isCompact} userRole={safeRole} />
         </Suspense>
