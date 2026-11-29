@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { LayoutDashboard, FilePlus, Users, BookOpen, LogOut, ChevronLeft, ChevronRight, Settings, Activity, ShieldCheck, Building2, CreditCard, Package, ClipboardList, ReceiptText, FlaskConical } from 'lucide-react';
+import { LayoutDashboard, FilePlus, Users, BookOpen, LogOut, ChevronLeft, ChevronRight, Settings, Activity, ShieldCheck, Building2, CreditCard, Package, ClipboardList, ReceiptText, FlaskConical, Stethoscope, UserCog, Pill } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -67,8 +67,8 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
       {
         label: 'Clinic Operations',
         items: [
-          { name: 'Manage Doctors', href: '/admin/team', icon: Users },
-          { name: 'Support Staff', href: '/admin/staff', icon: Users },
+          { name: 'Manage Doctors', href: '/admin/team', icon: Stethoscope },
+          { name: 'Support Staff', href: '/admin/staff', icon: UserCog },
           { name: 'Patient Directory', href: '/doctor/patients', icon: Users },
           { name: 'Lab Diagnostics', href: '/lab/dashboard', icon: FlaskConical },
           { name: 'Pharmacy Stock', href: '/pharmacist/inventory', icon: Package },
@@ -80,7 +80,7 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
           { name: 'Billing & Invoices', href: '/admin/billing', icon: ReceiptText },
           { name: 'Subscription & Plans', href: '/admin/subscription', icon: CreditCard },
           { name: 'Clinic Settings', href: '/admin/settings', icon: Settings },
-          { name: 'Clinic Drugs', href: '/admin/drugs', icon: FilePlus },
+          { name: 'Clinic Drugs', href: '/admin/drugs', icon: Pill },
         ]
       }
     ];
@@ -106,12 +106,12 @@ function SidebarNavigation({ collapsed, userRole }: { collapsed: boolean, userRo
       {
         label: 'Administration',
         items: [
-          { name: 'Manage Doctors', href: '/admin/team', icon: Users },
-          { name: 'Support Staff', href: '/admin/staff', icon: Users },
+          { name: 'Manage Doctors', href: '/admin/team', icon: Stethoscope },
+          { name: 'Support Staff', href: '/admin/staff', icon: UserCog },
           { name: 'Billing & Invoices', href: '/admin/billing', icon: ReceiptText },
           { name: 'Subscription & Plans', href: '/admin/subscription', icon: CreditCard },
           { name: 'Clinic Settings', href: '/admin/settings', icon: Settings },
-          { name: 'Clinic Drugs', href: '/admin/drugs', icon: FilePlus },
+          { name: 'Clinic Drugs', href: '/admin/drugs', icon: Pill },
         ]
       }
     ];
