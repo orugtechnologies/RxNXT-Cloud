@@ -75,7 +75,13 @@ export function formatScheduleDescription(freq?: string): string {
   }
   
   if (/^[0-9]+-[0-9]+-[0-9]+-[0-9]+$/.test(clean)) {
-    return `${clean} (4 times/day)`;
+    const [m, a, e, n] = clean.split('-');
+    const slots: string[] = [];
+    if (m !== '0') slots.push(`${m} Morn`);
+    if (a !== '0') slots.push(`${a} Aft`);
+    if (e !== '0') slots.push(`${e} Eve (6-8 PM)`);
+    if (n !== '0') slots.push(`${n} Night`);
+    return slots.length > 0 ? `${clean} (${slots.join(' + ')})` : `${clean} (4 times/day)`;
   }
 
   const upper = clean.toUpperCase();

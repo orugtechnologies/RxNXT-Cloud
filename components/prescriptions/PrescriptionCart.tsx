@@ -42,6 +42,8 @@ const FREQUENCY_OPTIONS = [
   { label: '0-1-1 (Afternoon & Night)', value: '0-1-1' },
   { label: '1-1-1 (Three times a day)', value: '1-1-1' },
   { label: '1-1-1-1 (Four times a day)', value: '1-1-1-1' },
+  { label: '0-0-1-0 (Evening only 6-8 PM)', value: '0-0-1-0' },
+  { label: '1-0-1-0 (Morning & Evening 6-8 PM)', value: '1-0-1-0' },
   // Special frequencies
   { label: 'SOS (As needed)', value: 'SOS' },
   { label: 'OD (Once daily)', value: 'OD' },
@@ -87,6 +89,9 @@ const INSTRUCTIONS_OPTIONS = [
   { label: '— Select Instructions —', value: '' },
   { label: 'Before Food', value: 'Before Food' },
   { label: 'After Food', value: 'After Food' },
+  { label: 'Evening (6 to 8 PM)', value: 'Evening (6-8 PM)' },
+  { label: 'Evening after snacks', value: 'Evening after snacks' },
+  { label: 'At dinner (7-8 PM)', value: 'At dinner' },
   { label: 'With Food', value: 'With Food' },
   { label: 'Empty stomach', value: 'Empty stomach' },
   { label: 'At bedtime', value: 'At bedtime' },
@@ -98,9 +103,9 @@ const INSTRUCTIONS_OPTIONS = [
   { label: 'Shake well before use', value: 'Shake well before use' },
 ];
 
-const QUICK_FREQUENCIES = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', 'OD', 'SOS'];
+const QUICK_FREQUENCIES = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', '0-0-1-0', 'OD', 'SOS'];
 const QUICK_DURATIONS = ['3 days', '5 days', '7 days', '10 days', '15 days', '1 month'];
-const QUICK_INSTRUCTIONS = ['After Food', 'Before Food', 'At bedtime', 'SOS'];
+const QUICK_INSTRUCTIONS = ['After Food', 'Before Food', 'Evening (6-8 PM)', 'At bedtime', 'SOS'];
 
 // Helper to strip redundant parenthetical text (e.g. "1-0-1 (Morning-Night)" -> "1-0-1")
 export function cleanFrequencyNotation(freq?: string | null): string {

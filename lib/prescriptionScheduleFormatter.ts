@@ -63,6 +63,21 @@ export function resolveMedicineSlots(
     };
   }
 
+  // 3b. 4-slot Dash Pattern: Morning - Afternoon - Evening (6-8 PM) - Night (e.g. "0-0-1-0", "1-0-1-0", "1-1-1-1")
+  const fourDashMatch = freq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)$/);
+  if (fourDashMatch) {
+    const isNonZero = (val: string) => {
+      const v = val.trim();
+      return v !== '0' && v !== '0.0';
+    };
+    return {
+      morning: isNonZero(fourDashMatch[1]),
+      afternoon: isNonZero(fourDashMatch[2]),
+      night: isNonZero(fourDashMatch[3]) || isNonZero(fourDashMatch[4]),
+      isSos: false,
+    };
+  }
+
   // 4. Four times a day: "1-1-1-1" or "qid"
   if (freq.includes('1-1-1-1') || freq.includes('qid') || freq.includes('four times') || freq.includes('4 times')) {
     return { morning: true, afternoon: true, night: true, isSos: false };
@@ -86,6 +101,7 @@ export function resolveMedicineSlots(
   const isNightInstruction =
     combined.includes('bedtime') ||
     combined.includes('night') ||
+    combined.includes('evening') ||
     combined.includes('hs') ||
     combined.includes('sleep') ||
     combined.includes('dinner');
