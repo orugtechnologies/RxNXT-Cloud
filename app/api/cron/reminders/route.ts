@@ -8,7 +8,10 @@ import {
   isMetaConfigured,
 } from '@/services/whatsappService';
 import { isDemoClinic } from '@/lib/subscription';
-import { resolveMedicineSlots } from '@/lib/prescriptionScheduleFormatter';
+import {
+  resolveMedicineSlots,
+  parseMedicineDurationDays,
+} from '@/lib/prescriptionScheduleFormatter';
 
 const CONCURRENCY_LIMIT = parseInt(process.env.META_CONCURRENCY || '10', 10);
 const MESSAGES_PER_SECOND = parseInt(process.env.META_MESSAGES_PER_SECOND || '20', 10);
@@ -138,8 +141,12 @@ async function processSingleReminder(reminder: any): Promise<{ id: string; statu
     const clinicName = prescription?.clinic?.name || 'RxNXT Clinic';
 
     const formatMedItem = (m: any, slotName?: 'morning' | 'afternoon' | 'night' | 'sos') => {
-      const name = m.customName || m.drug?.brandName || m.drug?.genericName || 'Medicine';
-      const strength = m.strength ? ` ${m.strength.trim()}` : '';
+      const rawName = (m.customName || m.drug?.brandName || m.drug?.genericName || 'Medicine').trim();
+      const rawStrength = (m.strength || '').trim();
+      const strength =
+        rawStrength && !rawName.toLowerCase().includes(rawStrength.toLowerCase())
+          ? ` ${rawStrength}`
+          : '';
       let rawInst = (m.instructions || '').trim();
       let inst = rawInst;
       if (rawInst) {
@@ -159,10 +166,71 @@ async function processSingleReminder(reminder: any): Promise<{ id: string; statu
         }
       }
       const instStr = inst ? ` (${inst})` : '';
-      return `${name}${strength}${instStr}`;
+      return `${rawName}${strength}${instStr}`;
     };
 
     const allPrescribedMeds = prescription?.medicines || [];
+
+    // 🌅 Compute Day of the Week + Course Progress BEFORE filtering medicines by duration
+    const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+    const scheduledDate = reminder.scheduledFor ? new Date(reminder.scheduledFor) : new Date();
+    const doseReminders = prescription?.reminders || [];
+    let currentDay = 1;
+    let totalDays = 0;
+
+    const detectedDurations = allPrescribedMeds
+      .map((m: any) => parseMedicineDurationDays(m.duration))
+      .filter((d: number | null): d is number => d !== null);
+    const maxMedDuration = detectedDurations.length > 0 ? Math.max(...detectedDurations) : 1;
+
+    if (doseReminders.length > 0) {
+      totalDays = doseReminders.length;
+      const idx = doseReminders.findIndex((r: any) => r.id === reminder.id);
+      if (idx >= 0) {
+        currentDay = idx + 1;
+      } else if (reminder.scheduledFor) {
+        const schedIstDay = Math.floor((scheduledDate.getTime() + IST_OFFSET_MS) / (24 * 60 * 60 * 1000));
+        const matchIdx = doseReminders.findIndex(
+          (r: any) =>
+            Math.floor((new Date(r.scheduledFor).getTime() + IST_OFFSET_MS) / (24 * 60 * 60 * 1000)) === schedIstDay
+        );
+        if (matchIdx >= 0) {
+          currentDay = matchIdx + 1;
+        } else if (prescription?.createdAt) {
+          const createdIstDay = Math.floor((new Date(prescription.createdAt).getTime() + IST_OFFSET_MS) / (24 * 60 * 60 * 1000));
+          const diffDays = schedIstDay - createdIstDay;
+          currentDay = Math.max(1, diffDays > 0 ? diffDays : 1);
+        }
+      }
+    } else {
+      totalDays = maxMedDuration;
+      if (prescription?.createdAt && reminder.scheduledFor) {
+        const createdIstDay = Math.floor((new Date(prescription.createdAt).getTime() + IST_OFFSET_MS) / (24 * 60 * 60 * 1000));
+        const schedIstDay = Math.floor((scheduledDate.getTime() + IST_OFFSET_MS) / (24 * 60 * 60 * 1000));
+        const diffDays = schedIstDay - createdIstDay;
+        currentDay = Math.max(1, diffDays > 0 ? diffDays : 1);
+      }
+    }
+
+    // Filter out medicines whose prescribed duration has already completed before currentDay
+    const activePrescribedMeds = allPrescribedMeds.filter((m: any) => {
+      const medDurationDays = parseMedicineDurationDays(m.duration);
+      if (medDurationDays === null) return true;
+      return currentDay <= medDurationDays;
+    });
+
+    if (allPrescribedMeds.length > 0 && activePrescribedMeds.length === 0) {
+      await prisma.reminder.update({
+        where: { id: reminder.id },
+        data: { status: 'SUPERSEDED' },
+      });
+      return {
+        id: reminder.id,
+        status: 'FAILED',
+        reason: 'All prescribed medicines have completed their duration',
+      };
+    }
+
     const isLegacySingleSlot = reminder.messageType === 'MEDICINE_AFTERNOON' || reminder.messageType === 'MEDICINE_NIGHT';
 
     let slotType = 'DAILY';
@@ -171,11 +239,11 @@ async function processSingleReminder(reminder: any): Promise<{ id: string; statu
     if (isLegacySingleSlot) {
       slotType = reminder.messageType === 'MEDICINE_AFTERNOON' ? 'AFTERNOON' : 'NIGHT';
       const targetSlot = slotType === 'AFTERNOON' ? 'afternoon' : 'night';
-      const filtered = allPrescribedMeds.filter((m: any) => {
+      const filtered = activePrescribedMeds.filter((m: any) => {
         const slots = resolveMedicineSlots(m.frequency, m.instructions);
         return slotType === 'AFTERNOON' ? slots.afternoon : slots.night;
       });
-      const targetMeds = filtered.length > 0 ? filtered : allPrescribedMeds;
+      const targetMeds = filtered.length > 0 ? filtered : activePrescribedMeds;
       medicinesList = targetMeds.map((m: any) => formatMedItem(m, targetSlot)).join(', • ') || 'Prescribed medicines';
     } else {
       // 🌅 Single Daily Morning Briefing: Formats the COMPLETE DAY'S DOSES (Morning + Afternoon + Night)
@@ -186,7 +254,7 @@ async function processSingleReminder(reminder: any): Promise<{ id: string; statu
       const nightMeds: string[] = [];
       const sosMeds: string[] = [];
 
-      allPrescribedMeds.forEach((m: any) => {
+      activePrescribedMeds.forEach((m: any) => {
         const slots = resolveMedicineSlots(m.frequency, m.instructions);
 
         if (slots.morning) morningMeds.push(formatMedItem(m, 'morning'));
@@ -211,44 +279,11 @@ async function processSingleReminder(reminder: any): Promise<{ id: string; statu
         slotLines.push(`💊 WHEN NEEDED (SOS):\n${sosMeds.join(', • ')}`);
       }
 
-      if (slotLines.length === 0 && allPrescribedMeds.length > 0) {
-        slotLines.push(allPrescribedMeds.map((m: any) => formatMedItem(m)).join(', • '));
+      if (slotLines.length === 0 && activePrescribedMeds.length > 0) {
+        slotLines.push(activePrescribedMeds.map((m: any) => formatMedItem(m)).join(', • '));
       }
 
       medicinesList = slotLines.join('\n\n') || 'Prescribed medicines';
-    }
-
-    // 🌅 Compute Day of the Week + Course Progress (e.g. Tue, 24 Nov (Day 2 of 3))
-    const scheduledDate = reminder.scheduledFor ? new Date(reminder.scheduledFor) : new Date();
-    const doseReminders = prescription?.reminders || [];
-    let currentDay = 1;
-    let totalDays = 0;
-
-    if (doseReminders.length > 0) {
-      totalDays = doseReminders.length;
-      const idx = doseReminders.findIndex((r: any) => r.id === reminder.id);
-      if (idx >= 0) {
-        currentDay = idx + 1;
-      }
-    } else {
-      const detectedDurations: number[] = [];
-      allPrescribedMeds.forEach((m: any) => {
-        if (m.duration) {
-          const match = m.duration.match(/\d+/);
-          if (match) {
-            const parsed = parseInt(match[0], 10);
-            if (parsed > 0) detectedDurations.push(parsed);
-          }
-        }
-      });
-      totalDays = detectedDurations.length > 0 ? Math.max(...detectedDurations) : 1;
-      if (prescription?.createdAt && reminder.scheduledFor) {
-        const createdDate = new Date(prescription.createdAt);
-        const schedDate = new Date(reminder.scheduledFor);
-        const diffMs = schedDate.getTime() - createdDate.getTime();
-        const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-        currentDay = Math.max(1, Math.min(totalDays, diffDays + 1));
-      }
     }
 
     try {

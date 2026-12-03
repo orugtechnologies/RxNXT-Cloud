@@ -1,4 +1,8 @@
-import { formatPrescriptionSchedule } from '@/lib/prescriptionScheduleFormatter';
+import {
+  formatPrescriptionSchedule,
+  resolveMedicineSlots,
+  parseMedicineDurationDays,
+} from '@/lib/prescriptionScheduleFormatter';
 
 describe('formatPrescriptionSchedule', () => {
   it('correctly organizes medicines into morning, afternoon, and night slots with instructions', () => {
@@ -169,5 +173,58 @@ describe('formatPrescriptionSchedule', () => {
 
     // Night should retain the bedtime instruction
     expect(nightSection).toContain('Pan 40mg (At Bedtime)');
+  });
+
+  it('parses frequencies with parenthetical annotations like "1-0-1 (Morning-Night)" into both Morning and Night and deduplicates repeated strength', () => {
+    expect(resolveMedicineSlots('1-0-1 (Morning-Night)', 'After Food')).toEqual({
+      morning: true,
+      afternoon: false,
+      night: true,
+      isSos: false,
+    });
+    expect(resolveMedicineSlots('1-0-1-0 (Morning & Evening)', 'After Food')).toEqual({
+      morning: true,
+      afternoon: false,
+      night: true,
+      isSos: false,
+    });
+    expect(resolveMedicineSlots('Morning-Night', 'After Food')).toEqual({
+      morning: true,
+      afternoon: false,
+      night: true,
+      isSos: false,
+    });
+
+    const result = formatPrescriptionSchedule({
+      patientName: 'Mathew',
+      clinicName: 'Samatha Clinic',
+      medicines: [
+        { customName: 'Pantocid 40mg', strength: '40mg', frequency: '1-0-0 (1 Morn)', duration: '3 days', instructions: 'Before Breakfast' },
+        { customName: 'Azithral', strength: '500mg', frequency: '1-0-1 (Morning-Night)', duration: '5 Days', instructions: 'After Food' },
+        { customName: 'Augmentin', strength: '625mg', frequency: '1-0-1 (Morning-Night)', duration: '5 Days', instructions: 'After Food' },
+      ],
+    });
+
+    const morningSection = result.templateSummary.split('🌙 Night:')[0] || '';
+    const nightSection = result.templateSummary.split('🌙 Night:')[1] || '';
+
+    expect(morningSection).toContain('Pantocid 40mg (Before Breakfast)');
+    expect(morningSection).not.toContain('Pantocid 40mg 40mg');
+    expect(morningSection).toContain('Azithral 500mg (After Food)');
+    expect(morningSection).toContain('Augmentin 625mg (After Food)');
+    expect(nightSection).toContain('Azithral 500mg (After Food)');
+    expect(nightSection).toContain('Augmentin 625mg (After Food)');
+  });
+
+  it('parses medication duration strings accurately across days, weeks, months, and ongoing', () => {
+    expect(parseMedicineDurationDays('3 days')).toBe(3);
+    expect(parseMedicineDurationDays('5 Days')).toBe(5);
+    expect(parseMedicineDurationDays('1 week')).toBe(7);
+    expect(parseMedicineDurationDays('2 weeks')).toBe(14);
+    expect(parseMedicineDurationDays('1 month')).toBe(30);
+    expect(parseMedicineDurationDays('Ongoing')).toBeNull();
+    expect(parseMedicineDurationDays('Till review')).toBeNull();
+    expect(parseMedicineDurationDays('SOS')).toBeNull();
+    expect(parseMedicineDurationDays(undefined)).toBeNull();
   });
 });

@@ -197,4 +197,69 @@ describe('GET /api/cron/reminders (Atomic Concurrency & Stalled Recovery)', () =
     expect(medicineDetailsArg).toContain('🌙 NIGHT:');
     expect(medicineDetailsArg).toContain('Cetirizine 10mg (At Bedtime)');
   });
+
+  it('excludes expired 3-day medicines on Day 4 while keeping active 5-day Morning+Night medicines', async () => {
+    (prisma.reminder.updateMany as jest.Mock)
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 0 });
+
+    (prisma.$queryRaw as jest.Mock).mockResolvedValueOnce([{ id: 'rem_day4' }]);
+
+    (prisma.reminder.findMany as jest.Mock).mockResolvedValueOnce([
+      {
+        id: 'rem_day4',
+        messageType: 'MEDICINE_MORNING',
+        scheduledFor: new Date('2026-12-03T02:30:00.000Z'),
+        patient: { id: 'p_mathew', name: 'Mathew', phone: '9876543210' },
+        prescription: {
+          id: 'RX-261129-004',
+          clinicId: 'clinic_samatha',
+          createdAt: new Date('2026-11-29T10:00:00.000Z'),
+          doctor: { fullName: 'Dr. Sharath Kumar' },
+          clinic: { name: 'Samatha Clinic' },
+          reminders: [
+            { id: 'rem_day1', scheduledFor: new Date('2026-11-30T02:30:00.000Z') },
+            { id: 'rem_day2', scheduledFor: new Date('2026-12-01T02:30:00.000Z') },
+            { id: 'rem_day3', scheduledFor: new Date('2026-12-02T02:30:00.000Z') },
+            { id: 'rem_day4', scheduledFor: new Date('2026-12-03T02:30:00.000Z') },
+            { id: 'rem_day5', scheduledFor: new Date('2026-12-04T02:30:00.000Z') },
+          ],
+          medicines: [
+            { customName: 'Dolo 650', strength: '650mg', frequency: '1-0-1', duration: '3 days', instructions: 'After Food' },
+            { customName: 'Cetirizine 10mg', strength: '10mg', frequency: '0-0-1', duration: '3 days', instructions: 'At bedtime' },
+            { customName: 'Pantocid 40mg', strength: '40mg', frequency: '1-0-0', duration: '3 days', instructions: 'Before Breakfast' },
+            { customName: 'Azithral', strength: '500mg', frequency: '1-0-1 (Morning-Night)', duration: '5 Days', instructions: 'After Food' },
+            { customName: 'Augmentin', strength: '625mg', frequency: '1-0-1 (Morning-Night)', duration: '5 Days', instructions: 'After Food' },
+          ],
+        },
+      },
+    ]);
+
+    (sendMedicineReminder as jest.Mock).mockResolvedValueOnce({
+      success: true,
+      messageId: 'wamid.day4',
+    });
+
+    (prisma.reminder.update as jest.Mock).mockResolvedValueOnce({});
+
+    const req = createMockRequest();
+    const res = await GET(req);
+
+    expect(res.status).toBe(200);
+
+    const medicineDetailsArg = (sendMedicineReminder as jest.Mock).mock.calls[0][2];
+
+    // 3-day medicines must NOT appear on Day 4
+    expect(medicineDetailsArg).not.toContain('Dolo 650');
+    expect(medicineDetailsArg).not.toContain('Cetirizine');
+    expect(medicineDetailsArg).not.toContain('Pantocid');
+
+    // 5-day medicines with "1-0-1 (Morning-Night)" must appear in BOTH Morning and Night
+    const [morningPart, nightPart] = medicineDetailsArg.split('🌙 NIGHT:');
+    expect(morningPart).toContain('🌅 MORNING:');
+    expect(morningPart).toContain('Azithral 500mg (After Food)');
+    expect(morningPart).toContain('Augmentin 625mg (After Food)');
+    expect(nightPart).toContain('Azithral 500mg (After Food)');
+    expect(nightPart).toContain('Augmentin 625mg (After Food)');
+  });
 });

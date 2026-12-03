@@ -30,16 +30,53 @@ export interface MedicineSlotResolution {
   specialNote?: string;
 }
 
+export function parseMedicineDurationDays(durationRaw?: string | null): number | null {
+  const dur = (durationRaw || '').toLowerCase().trim();
+  if (!dur) return null;
+
+  // Non-expiring or unspecified-length durations remain active for the prescription's reminder window
+  if (
+    dur.includes('ongoing') ||
+    dur.includes('continuous') ||
+    dur.includes('long term') ||
+    dur.includes('till review') ||
+    dur === 'sos' ||
+    dur.includes('as needed') ||
+    dur.includes('prn')
+  ) {
+    return null;
+  }
+
+  const numMatch = dur.match(/(\d+(?:\.\d+)?)/);
+  if (!numMatch) return null;
+
+  const value = parseFloat(numMatch[1]);
+  if (!Number.isFinite(value) || value <= 0) return null;
+
+  if (dur.includes('week') || /\bwks?\b/.test(dur)) {
+    return Math.round(value * 7);
+  }
+  if (dur.includes('month') || /\bmos?\b/.test(dur)) {
+    return Math.round(value * 30);
+  }
+  if (dur.includes('year') || /\byrs?\b/.test(dur)) {
+    return Math.round(value * 365);
+  }
+
+  return Math.round(value);
+}
+
 export function resolveMedicineSlots(
   frequencyRaw?: string | null,
   instructionsRaw?: string | null
 ): MedicineSlotResolution {
   const freq = (frequencyRaw || '').toLowerCase().trim();
+  const cleanFreq = freq.replace(/\s*\([^)]*\)/g, '').trim() || freq;
   const inst = (instructionsRaw || '').toLowerCase().trim();
   const combined = `${freq} ${inst}`;
 
   // 1. SOS / PRN
-  if (freq === 'sos' || combined.includes('as needed') || combined.includes('prn') || combined.includes('when needed')) {
+  if (cleanFreq === 'sos' || freq === 'sos' || combined.includes('as needed') || combined.includes('prn') || combined.includes('when needed')) {
     return { morning: false, afternoon: false, night: false, isSos: true };
   }
 
@@ -48,28 +85,17 @@ export function resolveMedicineSlots(
     return { morning: false, afternoon: false, night: false, isSos: true, specialNote: 'Weekly' };
   }
 
-  // 3. Regex match standard Dash Pattern: e.g. "1-0-1", "1-1-1", "0-1-1", "1-1-0", "2-0-2", "1/2-0-1/2", "0-0-1", "0-1-0"
-  const dashMatch = freq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)$/);
-  if (dashMatch) {
-    const isNonZero = (val: string) => {
-      const v = val.trim();
-      return v !== '0' && v !== '0.0';
-    };
-    return {
-      morning: isNonZero(dashMatch[1]),
-      afternoon: isNonZero(dashMatch[2]),
-      night: isNonZero(dashMatch[3]),
-      isSos: false,
-    };
-  }
+  const isNonZero = (val: string) => {
+    const v = val.trim();
+    return v !== '0' && v !== '0.0';
+  };
 
-  // 3b. 4-slot Dash Pattern: Morning - Afternoon - Evening (6-8 PM) - Night (e.g. "0-0-1-0", "1-0-1-0", "1-1-1-1")
-  const fourDashMatch = freq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)$/);
+  // 3a. 4-slot Dash Pattern first (so 4-part strings don't partially match 3-part regex):
+  // Morning - Afternoon - Evening (6-8 PM) - Night (e.g. "0-0-1-0", "1-0-1-0", "1-1-1-1")
+  const fourDashMatch =
+    cleanFreq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)(?:\b|\s|$)/) ||
+    freq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)(?:\b|\s|$)/);
   if (fourDashMatch) {
-    const isNonZero = (val: string) => {
-      const v = val.trim();
-      return v !== '0' && v !== '0.0';
-    };
     return {
       morning: isNonZero(fourDashMatch[1]),
       afternoon: isNonZero(fourDashMatch[2]),
@@ -78,26 +104,39 @@ export function resolveMedicineSlots(
     };
   }
 
+  // 3b. Standard 3-slot Dash Pattern: e.g. "1-0-1", "1-0-1 (Morning-Night)", "1-1-1", "0-1-1", "1-1-0", "2-0-2", "1/2-0-1/2"
+  const dashMatch =
+    cleanFreq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)(?!\s*-)(?:\b|\s|$)/) ||
+    freq.match(/^([0-9/.]+)\s*-\s*([0-9/.]+)\s*-\s*([0-9/.]+)(?!\s*-)(?:\b|\s|$)/);
+  if (dashMatch) {
+    return {
+      morning: isNonZero(dashMatch[1]),
+      afternoon: isNonZero(dashMatch[2]),
+      night: isNonZero(dashMatch[3]),
+      isSos: false,
+    };
+  }
+
   // 4. Four times a day: "1-1-1-1" or "qid"
-  if (freq.includes('1-1-1-1') || freq.includes('qid') || freq.includes('four times') || freq.includes('4 times')) {
+  if (cleanFreq.includes('1-1-1-1') || cleanFreq.includes('qid') || cleanFreq.includes('four times') || cleanFreq.includes('4 times')) {
     return { morning: true, afternoon: true, night: true, isSos: false };
   }
 
   // 5. Multi-dose text tokens:
   // TDS / Thrice / 3 times a day -> Morning, Afternoon, Night
-  if (freq.includes('tds') || freq.includes('thrice') || freq.includes('3 times') || freq.includes('tid')) {
+  if (cleanFreq.includes('tds') || cleanFreq.includes('thrice') || cleanFreq.includes('3 times') || cleanFreq.includes('tid')) {
     return { morning: true, afternoon: true, night: true, isSos: false };
   }
 
   // BD / Twice daily / 2 times a day -> Morning and Night (unless instructions specify afternoon)
-  if (freq.includes('bd') || freq.includes('bid') || freq.includes('twice') || freq.includes('2 times')) {
+  if (cleanFreq.includes('bd') || cleanFreq.includes('bid') || cleanFreq.includes('twice') || cleanFreq.includes('2 times')) {
     if (combined.includes('afternoon') || combined.includes('lunch')) {
       return { morning: true, afternoon: true, night: false, isSos: false };
     }
     return { morning: true, afternoon: false, night: true, isSos: false };
   }
 
-  // 6. Once-daily / OD / Single dose tokens (Resolve slot based on combined frequency + instructions)
+  // 6. Named slot tokens or Once-daily / OD (Resolve slots based on combined frequency + instructions)
   const isNightInstruction =
     combined.includes('bedtime') ||
     combined.includes('night') ||
@@ -113,19 +152,21 @@ export function resolveMedicineSlots(
 
   const isMorningInstruction =
     combined.includes('morning') ||
+    combined.includes('morn') ||
     combined.includes('breakfast') ||
     combined.includes('empty stomach') ||
     combined.includes('wake up');
 
-  if (isNightInstruction) {
-    return { morning: false, afternoon: false, night: true, isSos: false };
+  if (isMorningInstruction || isAfternoonInstruction || isNightInstruction) {
+    return {
+      morning: isMorningInstruction,
+      afternoon: isAfternoonInstruction,
+      night: isNightInstruction,
+      isSos: false,
+    };
   }
 
-  if (isAfternoonInstruction) {
-    return { morning: false, afternoon: true, night: false, isSos: false };
-  }
-
-  if (isMorningInstruction || freq.includes('od') || freq.includes('once') || freq.includes('daily') || freq.includes('1-0-0')) {
+  if (cleanFreq.includes('od') || cleanFreq.includes('once') || cleanFreq.includes('daily') || cleanFreq.includes('1-0-0')) {
     return { morning: true, afternoon: false, night: false, isSos: false };
   }
 
@@ -168,8 +209,12 @@ export function formatPrescriptionSchedule(params: {
   const sosMeds: string[] = [];
 
   const formatItemForSlot = (m: any, slot: 'morning' | 'afternoon' | 'night' | 'sos') => {
-    const name = m.customName || m.drug?.brandName || m.drug?.genericName || 'Medicine';
-    const strength = m.strength ? ` ${m.strength.trim()}` : '';
+    const rawName = (m.customName || m.drug?.brandName || m.drug?.genericName || 'Medicine').trim();
+    const rawStrength = (m.strength || '').trim();
+    const strength =
+      rawStrength && !rawName.toLowerCase().includes(rawStrength.toLowerCase())
+        ? ` ${rawStrength}`
+        : '';
     let inst = cleanInstruction(m.instructions);
 
     // Clinical Safeguard: Suppress bedtime instruction in daylight slots to prevent patient confusion
@@ -177,7 +222,7 @@ export function formatPrescriptionSchedule(params: {
       inst = '';
     }
 
-    return inst ? `${name}${strength} (${inst})` : `${name}${strength}`;
+    return inst ? `${rawName}${strength} (${inst})` : `${rawName}${strength}`;
   };
 
   medicines.forEach((m) => {

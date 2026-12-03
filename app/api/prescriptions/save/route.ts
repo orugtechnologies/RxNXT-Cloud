@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { isDrugNameRestricted } from '@/lib/restrictedDrugs';
 import { getClinicSubscription } from '@/lib/subscription';
 import { formatUnifiedRxId } from '@/lib/prescription-id';
+import { parseMedicineDurationDays } from '@/lib/prescriptionScheduleFormatter';
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
@@ -256,23 +257,18 @@ export async function POST(request: Request) {
         });
       }
 
-      // Determine medication course duration (e.g. 3 days, 5 days, 7 days vs 30 days / chronic)
+      // Determine medication course duration (e.g. 3 days, 5 days, 2 weeks vs 30 days / chronic)
       const detectedDurations: number[] = [];
       let isChronic = false;
 
       medicines.forEach((m: any) => {
         const durStr = (m.duration || '').toLowerCase();
-        if (durStr.includes('month') || durStr.includes('30') || durStr.includes('continuous')) {
+        if (durStr.includes('month') || durStr.includes('30') || durStr.includes('continuous') || durStr.includes('ongoing') || durStr.includes('year')) {
           isChronic = true;
         }
-        if (m.duration) {
-          const match = m.duration.match(/\d+/);
-          if (match) {
-            const parsed = parseInt(match[0], 10);
-            if (parsed > 0) {
-              detectedDurations.push(parsed);
-            }
-          }
+        const parsedDays = parseMedicineDurationDays(m.duration);
+        if (parsedDays !== null) {
+          detectedDurations.push(parsedDays);
         }
       });
 
@@ -280,6 +276,8 @@ export async function POST(request: Request) {
       if (maxDurationDays > 14) isChronic = true;
 
       const now = new Date();
+      const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+      const nowIst = new Date(now.getTime() + IST_OFFSET_MS);
 
       // Reminders are ACTIVE BY DEFAULT (Opt-out policy).
       // Unless the doctor explicitly unchecks the toggle (enableDailyReminders === false),
@@ -289,7 +287,7 @@ export async function POST(request: Request) {
           // CHRONIC CARE: Daily morning briefings for 14 days + Refill Reminder on Day 25
           for (let day = 1; day <= 14; day++) {
             const reminderDate = new Date(Date.UTC(
-              now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day,
+              nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate() + day,
               2, 30, 0, 0
             ));
 
@@ -304,7 +302,7 @@ export async function POST(request: Request) {
 
           // Schedule Monthly Refill Alert on Day 25
           const refillDate = new Date(Date.UTC(
-            now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 25,
+            nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate() + 25,
             2, 30, 0, 0
           ));
 
@@ -320,7 +318,7 @@ export async function POST(request: Request) {
           const durationDays = Math.min(maxDurationDays, 14);
           for (let day = 1; day <= durationDays; day++) {
             const morningDate = new Date(Date.UTC(
-              now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day,
+              nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate() + day,
               2, 30, 0, 0
             ));
 

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
+import { parseMedicineDurationDays } from '@/lib/prescriptionScheduleFormatter';
 
 // Clone a prescription for the same or a different patient
 export async function POST(request: Request) {
@@ -109,26 +110,25 @@ export async function POST(request: Request) {
         });
       }
 
-      // Determine medication course duration (e.g. 5 days, 7 days)
-      let maxDurationDays = 5;
-      source.medicines.forEach((m) => {
-        if (m.duration) {
-          const match = m.duration.match(/\d+/);
-          if (match) {
-            const parsed = parseInt(match[0], 10);
-            if (parsed > 0 && parsed > maxDurationDays) {
-              maxDurationDays = parsed;
-            }
-          }
-        }
-      });
-      maxDurationDays = Math.min(maxDurationDays, 14);
+      // Determine medication course duration (e.g. 5 days, 7 days, 2 weeks)
+      const detectedDurations = source.medicines
+        .map((m) => parseMedicineDurationDays(m.duration))
+        .filter((d): d is number => d !== null);
+      const maxDurationDays = Math.min(
+        detectedDurations.length > 0 ? Math.max(...detectedDurations) : 5,
+        14
+      );
 
       const now = new Date();
+      const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+      const nowIst = new Date(now.getTime() + IST_OFFSET_MS);
       for (let day = 1; day <= maxDurationDays; day++) {
-        const reminderDate = new Date();
-        reminderDate.setDate(now.getDate() + day);
-        reminderDate.setUTCHours(2, 30, 0, 0); // 8:00 AM IST
+        const reminderDate = new Date(Date.UTC(
+          nowIst.getUTCFullYear(),
+          nowIst.getUTCMonth(),
+          nowIst.getUTCDate() + day,
+          2, 30, 0, 0
+        )); // 8:00 AM IST
 
         await tx.reminder.create({
           data: {
