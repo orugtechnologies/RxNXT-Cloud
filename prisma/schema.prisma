@@ -83,12 +83,16 @@ model User {
   verifiedAt         DateTime?
   verificationSource String?
   verificationDetails String?
-  signatureUrl       String?
-  phone              String?
-  clinicId           String
-  clinic             Clinic   @relation(fields: [clinicId], references: [id])
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  signatureUrl        String?
+  phone               String?
+  resetOtpHash        String?
+  resetOtpExpiresAt   DateTime?
+  resetOtpAttempts    Int       @default(0)
+  resetOtpRequestedAt DateTime?
+  clinicId            String
+  clinic              Clinic   @relation(fields: [clinicId], references: [id])
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   encounters      Encounter[]
   prescriptions   Prescription[]

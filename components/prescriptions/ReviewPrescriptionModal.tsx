@@ -46,30 +46,42 @@ export default function ReviewPrescriptionModal({
   onGoToDashboard
 }: ReviewModalProps) {
   const [isSending, setIsSending] = useState(false);
+  const isWhatsappConsented = patient.whatsappConsent !== false;
   const [sendSuccess, setSendSuccess] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [targetPhone, setTargetPhone] = useState(patient.phone || '');
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const { isAllowed: isMorningAllowed, showUpsell, setShowUpsell } = useFeatureFlag('MORNING_ADHERENCE');
-  const [enableDailyReminders, setEnableDailyReminders] = useState(true);
+  const [enableDailyReminders, setEnableDailyReminders] = useState(isWhatsappConsented);
   const hasAutoSentRef = useRef(false);
 
-  // Auto-send WhatsApp immediately upon prescription creation if valid phone number is present
+  // Auto-send WhatsApp immediately upon prescription creation if valid phone number and DPDP consent are present
   useEffect(() => {
-    if (isSuccess && prescriptionId && targetPhone && !hasAutoSentRef.current && !sendSuccess && !isSending) {
+    if (
+      isSuccess &&
+      prescriptionId &&
+      targetPhone &&
+      isWhatsappConsented &&
+      !hasAutoSentRef.current &&
+      !sendSuccess &&
+      !isSending
+    ) {
       hasAutoSentRef.current = true;
       sendViaWhatsApp(false);
     }
-  }, [isSuccess, prescriptionId, targetPhone]);
+  }, [isSuccess, prescriptionId, targetPhone, isWhatsappConsented]);
 
-  // If the tier explicitly locks morning adherence, keep it toggled off
+  // If the tier explicitly locks morning adherence or patient opted out, keep reminders toggled off
   useEffect(() => {
-    if (!isMorningAllowed) {
+    if (!isMorningAllowed || !isWhatsappConsented) {
       setEnableDailyReminders(false);
     }
-  }, [isMorningAllowed]);
+  }, [isMorningAllowed, isWhatsappConsented]);
 
   const handleToggleDailyReminders = (checked: boolean) => {
+    if (!isWhatsappConsented) {
+      return;
+    }
     if (checked) {
       if (!isMorningAllowed) {
         setShowUpsell(true);
@@ -191,7 +203,17 @@ export default function ReviewPrescriptionModal({
 
           {/* Adherence & Delivery Status Cards */}
           <div className="mb-4 space-y-2">
-            {sendSuccess ? (
+            {!isWhatsappConsented ? (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-left text-xs text-amber-900 flex items-start gap-2">
+                <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold">Patient Opted Out of WhatsApp</p>
+                  <p className="text-amber-800 text-[11px] mt-0.5">
+                    Per DPDP consent preferences, automated WhatsApp delivery and dose reminders are paused. Download or print the Rx PDF below.
+                  </p>
+                </div>
+              </div>
+            ) : sendSuccess ? (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs text-emerald-800 flex items-center gap-2 font-medium">
                 <span className="text-base">📱</span>
                 <div>
@@ -276,10 +298,13 @@ export default function ReviewPrescriptionModal({
           <div className="space-y-3">
             <button
               onClick={() => sendViaWhatsApp(true)}
-              disabled={isSending || !targetPhone}
-              className={`w-full ${sendSuccess ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300' : 'bg-[#25D366] hover:bg-[#20bd5a] text-white'} font-bold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center disabled:opacity-70 gap-2`}
+              disabled={isSending || !targetPhone || !isWhatsappConsented}
+              title={!isWhatsappConsented ? 'Patient has opted out of WhatsApp messages' : undefined}
+              className={`w-full ${sendSuccess ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300' : 'bg-[#25D366] hover:bg-[#20bd5a] text-white'} font-bold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed gap-2`}
             >
-              {isSending ? (
+              {!isWhatsappConsented ? (
+                <><AlertCircle size={18}/> WhatsApp Opted Out (Use PDF Below)</>
+              ) : isSending ? (
                 <><Loader2 className="animate-spin" size={20}/> Sending...</>
               ) : sendSuccess ? (
                 <><Send size={20}/> Resend to WhatsApp {targetPhone ? `(${targetPhone})` : ''}</>
@@ -422,13 +447,18 @@ export default function ReviewPrescriptionModal({
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500">Send patient daily morning WhatsApp dose alerts for course duration</p>
+                  <p className="text-[11px] text-slate-500">
+                    {!isWhatsappConsented
+                      ? 'Disabled — patient opted out of WhatsApp notifications'
+                      : 'Send patient daily morning WhatsApp dose alerts for course duration'}
+                  </p>
                 </div>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
+              <label className={`relative inline-flex items-center ${!isWhatsappConsented ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
                 <input
                   type="checkbox"
                   checked={enableDailyReminders}
+                  disabled={!isWhatsappConsented}
                   onChange={(e) => handleToggleDailyReminders(e.target.checked)}
                   className="sr-only peer"
                 />

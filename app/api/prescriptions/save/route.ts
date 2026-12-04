@@ -279,10 +279,10 @@ export async function POST(request: Request) {
       const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
       const nowIst = new Date(now.getTime() + IST_OFFSET_MS);
 
-      // Reminders are ACTIVE BY DEFAULT (Opt-out policy).
+      // Reminders are ACTIVE BY DEFAULT (Opt-out policy), but suppressed if patient opted out of WhatsApp.
       // Unless the doctor explicitly unchecks the toggle (enableDailyReminders === false),
-      // adherence dose reminders are always scheduled automatically.
-      if (enableDailyReminders !== false) {
+      // adherence dose reminders are always scheduled automatically when consented.
+      if (enableDailyReminders !== false && patient.whatsappConsent !== false) {
         if (isChronic) {
           // CHRONIC CARE: Daily morning briefings for 14 days + Refill Reminder on Day 25
           for (let day = 1; day <= 14; day++) {

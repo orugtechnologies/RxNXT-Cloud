@@ -208,6 +208,41 @@ export default function TeamManagementPage() {
     }
   };
 
+  const handleResetDoctorPassword = async (doctor: any) => {
+    if (!confirm(`Generate a new temporary login password for ${doctor.fullName} (${doctor.email})? Their old password will stop working immediately.`)) {
+      return;
+    }
+
+    setTogglingId(doctor.id);
+    try {
+      const res = await fetch('/api/clinic/team', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ doctorId: doctor.id, action: 'RESET_PASSWORD' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || 'Failed to reset password');
+        return;
+      }
+
+      const loginUrl = typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login';
+      setCreatedCredentials({
+        name: data.doctor?.fullName || doctor.fullName,
+        email: data.doctor?.email || doctor.email,
+        password: data.tempPassword,
+        specialization: data.doctor?.specialization || doctor.specialization || 'Doctor',
+        loginUrl,
+      });
+      setIsSuccessModalOpen(true);
+    } catch (err) {
+      console.error(err);
+      alert('Error resetting doctor password');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleCopyCredentials = () => {
     if (!createdCredentials) return;
     const text = `🏥 RxNXT Doctor Login Credentials\n\nDoctor: ${createdCredentials.name}\nSpecialization: ${createdCredentials.specialization}\nLogin Email: ${createdCredentials.email}\nPassword: ${createdCredentials.password}\n\nLogin Portal: ${createdCredentials.loginUrl}`;
@@ -397,23 +432,34 @@ export default function TeamManagementPage() {
                   </span>
 
                   {!(doctor.isOwner || doctor.role === 'clinic_admin') ? (
-                    <button
-                      onClick={() => handleToggleStatus(doctor)}
-                      disabled={togglingId === doctor.id}
-                      className={`font-bold px-2.5 py-1 rounded-lg text-xs transition-colors flex items-center gap-1 ${
-                        isActive
-                          ? 'text-rose-600 hover:bg-rose-50 border border-rose-200'
-                          : 'text-emerald-700 hover:bg-emerald-50 border border-emerald-200'
-                      }`}
-                    >
-                      {togglingId === doctor.id ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : isActive ? (
-                        <>Deactivate</>
-                      ) : (
-                        <>Reactivate</>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleResetDoctorPassword(doctor)}
+                        disabled={togglingId === doctor.id}
+                        className="font-bold px-2.5 py-1 rounded-lg text-xs transition-colors flex items-center gap-1 text-blue-700 hover:bg-blue-50 border border-blue-200"
+                      >
+                        <KeyRound size={11} />
+                        Reset PW
+                      </button>
+                      <button
+                        onClick={() => handleToggleStatus(doctor)}
+                        disabled={togglingId === doctor.id}
+                        className={`font-bold px-2.5 py-1 rounded-lg text-xs transition-colors flex items-center gap-1 ${
+                          isActive
+                            ? 'text-rose-600 hover:bg-rose-50 border border-rose-200'
+                            : 'text-emerald-700 hover:bg-emerald-50 border border-emerald-200'
+                        }`}
+                      >
+                        {togglingId === doctor.id ? (
+                          <Loader2 size={12} className="animate-spin" />
+                        ) : isActive ? (
+                          <>Deactivate</>
+                        ) : (
+                          <>Reactivate</>
+                        )}
+                      </button>
+                    </div>
                   ) : (
                     <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
                       {doctor.isOwner ? 'Clinic Owner' : 'Clinic Admin'}

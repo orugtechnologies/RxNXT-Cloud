@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 export default function PatientDetailPage({ params }: { params: { id: string } }) {
   const patientId = params.id;
-  const { patient, encounters, bills, isLoading, error } = usePatientHistory(patientId);
+  const { patient, encounters, bills, isLoading, error, refetch } = usePatientHistory(patientId);
   const [activeTab, setActiveTab] = useState<'visits' | 'medicines' | 'billing'>('visits');
   const router = useRouter();
 
@@ -56,7 +56,7 @@ export default function PatientDetailPage({ params }: { params: { id: string } }
         <h1 className="text-xl font-semibold text-slate-800">Patient Record</h1>
       </div>
 
-      <PatientProfile patient={patient} />
+      <PatientProfile patient={patient} onPatientUpdated={refetch} />
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         {/* Tabs */}

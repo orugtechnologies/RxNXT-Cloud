@@ -136,7 +136,11 @@ export default function AddPatientModal({ onClose, onSuccess, initialQuery = '' 
               className="mt-0.5 rounded border-gray-300 text-clinic-emerald focus:ring-clinic-emerald cursor-pointer" 
             />
             <label htmlFor="whatsappConsent" className="text-xs text-gray-600 leading-tight cursor-pointer">
-              Patient consents to receiving digital prescriptions & appointment reminders via <span className="font-semibold text-emerald-700">WhatsApp</span>.
+              Patient consents to receiving digital prescriptions & appointment reminders via <span className="font-semibold text-emerald-700">WhatsApp</span> (reply STOP anytime to opt out •{' '}
+              <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline text-emerald-700 hover:text-emerald-900">
+                Privacy Notice
+              </a>
+              ).
             </label>
           </div>
 

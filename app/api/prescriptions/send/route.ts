@@ -68,6 +68,17 @@ export async function POST(request: Request) {
       );
     }
 
+    // DPDP Act Section 6/7: Do not dispatch WhatsApp messages when the patient has opted out
+    if (prescription.patient.whatsappConsent === false) {
+      return NextResponse.json(
+        {
+          error: 'WHATSAPP_CONSENT_OPTED_OUT',
+          message: 'Patient has opted out of WhatsApp delivery. Please download or print the PDF instead.',
+        },
+        { status: 403 }
+      );
+    }
+
     // Ensure we have a destination phone number to send to
     const destinationPhone = overridePhone?.trim() || prescription.patient.phone;
     if (!destinationPhone) {

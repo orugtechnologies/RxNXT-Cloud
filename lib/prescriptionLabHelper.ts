@@ -49,6 +49,7 @@ export async function getCompletedLabReportsForPatient(
             status: 'COMPLETED',
           },
         },
+        releasedToDoctor: true,
       },
       include: {
         clinic: {

@@ -10,6 +10,7 @@ export interface Patient {
   age: number;
   gender: string;
   allergies?: string | null;
+  whatsappConsent?: boolean;
   vitals?: {
     bp?: string;
     pulse?: string;

@@ -30,6 +30,20 @@ export function sanitizePhone(phone: string): string {
 }
 
 /**
+ * Masks phone numbers in server logs to prevent PII leakage while retaining last 4 digits for support tracing.
+ */
+export function maskPhoneForLog(phone?: string | null): string {
+  if (!phone) return '[no-phone]';
+  const digits = String(phone).replace(/\D/g, '');
+  if (digits.length < 4) return '******';
+  const last4 = digits.slice(-4);
+  if (digits.length >= 12 && digits.startsWith('91')) {
+    return `91******${last4}`;
+  }
+  return `******${last4}`;
+}
+
+/**
  * Normalizes text for Meta WhatsApp Template parameters.
  * Meta strictly forbids newlines (\n), tabs, or more than 4 consecutive spaces in template parameters.
  */
@@ -98,7 +112,9 @@ async function sendViaMetaCloudAPI(
 
   // Fallback to local dev mock if keys are not set
   if (!phoneNumberId || !accessToken) {
-    console.log(`[Meta WhatsApp Mock] Dispatched message to +${payload.to}:`, payload);
+    console.log(
+      `[Meta WhatsApp Mock] Dispatched ${payload.type}${payload.template?.name ? ` (${payload.template.name})` : ''} to ${maskPhoneForLog(payload.to)}`
+    );
     return {
       success: true,
       provider: 'meta_mock',
@@ -472,7 +488,7 @@ export async function sendPrescriptionPDF(
       });
 
       if (superResult?.success || superResult?.messages?.[0]?.id) {
-        console.log(`[Meta WhatsApp] Successfully delivered Multi-Line rxnxt_super_prescription to ${cleanPhone}`);
+        console.log(`[Meta WhatsApp] Successfully delivered Multi-Line rxnxt_super_prescription to ${maskPhoneForLog(cleanPhone)}`);
         return {
           success: true,
           provider: 'meta',
@@ -516,7 +532,7 @@ export async function sendPrescriptionPDF(
     });
 
     if (docResult?.success || docResult?.messages?.[0]?.id) {
-      console.log(`[Meta WhatsApp] Successfully delivered attached PDF via rxnxt_prescription_doc to ${cleanPhone}`);
+      console.log(`[Meta WhatsApp] Successfully delivered attached PDF via rxnxt_prescription_doc to ${maskPhoneForLog(cleanPhone)}`);
       return {
         success: true,
         provider: 'meta',
@@ -759,6 +775,86 @@ export async function sendSubscriptionExpiryNotice(
           ],
         },
       ],
+    },
+  });
+}
+
+/**
+ * Sends a 6-digit password reset OTP via Meta Authentication template (default: rxnxt_auth_otp).
+ * Supports Meta One-Time Passcode templates with Copy Code button, body-only templates, or 24h session fallback.
+ */
+export async function sendPasswordResetOtp(phone: string, otp: string) {
+  const cleanPhone = sanitizePhone(phone);
+  const templateName = (process.env.META_WA_AUTH_TEMPLATE_NAME || 'rxnxt_auth_otp').trim();
+  const templateLang = (process.env.META_WA_AUTH_TEMPLATE_LANG || 'en_US').trim();
+
+  // Standard Meta Authentication OTP templates expect the code in both body and Copy-Code button
+  try {
+    return await sendViaMetaCloudAPI({
+      to: cleanPhone,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: templateLang },
+        components: [
+          {
+            type: 'body',
+            parameters: [{ type: 'text', text: otp }],
+          },
+          {
+            type: 'button',
+            sub_type: 'url',
+            index: '0',
+            parameters: [{ type: 'text', text: otp }],
+          },
+        ],
+      },
+    });
+  } catch (err: any) {
+    if (!err?.isTemplateError) {
+      throw err;
+    }
+    // Retry once with body-only parameters in case the template omits a Copy Code button
+    try {
+      return await sendViaMetaCloudAPI({
+        to: cleanPhone,
+        type: 'template',
+        template: {
+          name: templateName,
+          language: { code: templateLang },
+          components: [
+            {
+              type: 'body',
+              parameters: [{ type: 'text', text: otp }],
+            },
+          ],
+        },
+      });
+    } catch {
+      return await sendViaMetaCloudAPI({
+        to: cleanPhone,
+        type: 'text',
+        text: {
+          preview_url: false,
+          body: `Your RxNXT password reset OTP is *${otp}*. It expires in 10 minutes. Do not share this code with anyone.`,
+        },
+      });
+    }
+  }
+}
+
+/**
+ * Sends a free 24-hour customer service window text reply (e.g., confirming STOP/START opt-out).
+ */
+export async function sendWhatsAppServiceReply(phone: string, messageBody: string) {
+  const cleanPhone = sanitizePhone(phone);
+  if (!cleanPhone) return null;
+  return await sendViaMetaCloudAPI({
+    to: cleanPhone,
+    type: 'text',
+    text: {
+      preview_url: false,
+      body: messageBody,
     },
   });
 }

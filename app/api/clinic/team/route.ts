@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
@@ -187,19 +188,71 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const { doctorId, status } = await request.json();
+    const body = await request.json();
+    const { doctorId, status, action, newPassword } = body;
 
-    if (!doctorId || !status || !['ACTIVE', 'INACTIVE'].includes(status)) {
-      return NextResponse.json({ error: 'Valid Doctor ID and Status are required' }, { status: 400 });
+    if (!doctorId) {
+      return NextResponse.json({ error: 'Valid Doctor ID is required' }, { status: 400 });
     }
 
-    // Ensure doctor belongs to this clinic
+    // Ensure target user belongs to this clinic
     const doctor = await prisma.user.findFirst({
       where: { id: doctorId, clinicId: admin.clinicId }
     });
 
     if (!doctor) {
       return NextResponse.json({ error: 'Doctor not found or does not belong to your clinic' }, { status: 404 });
+    }
+
+    if (action === 'RESET_PASSWORD') {
+      const clinic = await prisma.clinic.findUnique({
+        where: { id: admin.clinicId },
+        select: { email: true }
+      });
+      if (
+        clinic?.email &&
+        doctor.email.toLowerCase().trim() === clinic.email.toLowerCase().trim() &&
+        doctor.id !== admin.id
+      ) {
+        return NextResponse.json(
+          { error: 'Clinic owner password can only be reset by the owner via WhatsApp OTP or support@rxnxt.com' },
+          { status: 403 }
+        );
+      }
+
+      let tempPassword = typeof newPassword === 'string' ? newPassword.trim() : '';
+      if (tempPassword && tempPassword.length < 8) {
+        return NextResponse.json({ error: 'Password must be at least 8 characters long' }, { status: 400 });
+      }
+      if (!tempPassword) {
+        tempPassword = `RxNXT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      }
+
+      const passwordHash = await bcrypt.hash(tempPassword, 12);
+      await prisma.user.update({
+        where: { id: doctor.id },
+        data: {
+          password: passwordHash,
+          resetOtpHash: null,
+          resetOtpExpiresAt: null,
+          resetOtpAttempts: 0,
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        tempPassword,
+        doctor: {
+          id: doctor.id,
+          fullName: doctor.fullName,
+          email: doctor.email,
+          specialization: doctor.specialization || 'Doctor',
+        },
+      });
+    }
+
+    if (!status || !['ACTIVE', 'INACTIVE'].includes(status)) {
+      return NextResponse.json({ error: 'Valid Doctor ID and Status are required' }, { status: 400 });
     }
 
     // Prevent admin from deactivating their own account
@@ -223,7 +276,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ success: true, doctor: updated });
   } catch (error: any) {
-    console.error('Error updating doctor status:', error);
-    return NextResponse.json({ error: 'Failed to update status' }, { status: 500 });
+    console.error('Error updating doctor account:', error);
+    return NextResponse.json({ error: 'Failed to update doctor account' }, { status: 500 });
   }
 }

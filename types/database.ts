@@ -24,6 +24,10 @@ export interface Patient {
   phone: string | null;
   age: number | null;
   gender: string | null;
+  address?: string | null;
+  allergies?: string | null;
+  bloodGroup?: string | null;
+  whatsappConsent?: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -58,6 +58,13 @@ interface SuperAdminData {
     daysRemaining: number;
     isExpired: boolean;
     subscriptionEndsAt: string;
+    users?: Array<{
+      id: string;
+      fullName: string;
+      email: string;
+      role: string;
+      specialization?: string | null;
+    }>;
   }>;
   recentPrescriptions: Array<{
     id: string;
@@ -74,6 +81,11 @@ export default function SuperAdminDashboardPage() {
   const [data, setData] = useState<SuperAdminData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [resetResult, setResetResult] = useState<{
+    email: string;
+    fullName: string;
+    tempPassword: string;
+  } | null>(null);
 
   const fetchStats = async () => {
     try {
@@ -106,6 +118,34 @@ export default function SuperAdminDashboardPage() {
       }
     } catch (err) {
       console.error('Superadmin action failed:', err);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleResetAccountPassword = async (clinicEmail?: string, targetUserId?: string, displayName?: string) => {
+    const label = displayName || clinicEmail || 'this account';
+    if (!confirm(`Generate a new temporary password for ${label}?`)) return;
+    try {
+      setRefreshing(true);
+      const res = await fetch('/api/superadmin/users/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(targetUserId ? { userId: targetUserId } : { email: clinicEmail }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(json.error || 'Failed to reset user password');
+        return;
+      }
+      setResetResult({
+        email: json.user?.email || clinicEmail || '',
+        fullName: json.user?.fullName || label,
+        tempPassword: json.tempPassword,
+      });
+    } catch (err) {
+      console.error('Superadmin password reset failed:', err);
+      alert('Failed to reset user password');
     } finally {
       setRefreshing(false);
     }
@@ -295,10 +335,50 @@ export default function SuperAdminDashboardPage() {
                           >
                             Activate Pro
                           </Button>
+                          {(clinic.users?.[0]?.id || (clinic.email && clinic.email !== 'N/A')) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const primaryUser = clinic.users?.find(
+                                  (u) => u.email.toLowerCase() === (clinic.email || '').toLowerCase()
+                                ) || clinic.users?.[0];
+                                handleResetAccountPassword(
+                                  clinic.email,
+                                  primaryUser?.id,
+                                  primaryUser?.fullName || clinic.name
+                                );
+                              }}
+                              className="h-7 text-[11px] bg-amber-950/50 border-amber-700/60 text-amber-300 hover:text-amber-100 px-2"
+                            >
+                              Reset PW
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </div>
                   ))}
+
+                  {resetResult && (
+                    <div className="p-4 rounded-xl bg-amber-950/70 border border-amber-700/70 text-xs text-amber-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-amber-300">
+                          Temporary Password Generated for {resetResult.fullName} ({resetResult.email})
+                        </p>
+                        <p className="font-mono text-sm font-bold text-white mt-1 select-all">
+                          {resetResult.tempPassword}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setResetResult(null)}
+                        className="border-amber-700 text-amber-200 hover:bg-amber-900/50"
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  )}
 
                   {(!data?.clinics || data.clinics.length === 0) && (
                     <p className="text-slate-500 text-sm text-center py-4">No clinics registered in the database.</p>
@@ -323,7 +403,7 @@ export default function SuperAdminDashboardPage() {
 
                   <div className="space-y-3">
                     {[
-                      { name: 'Database Cluster', detail: 'Neon PostgreSQL', status: 'Healthy' },
+                      { name: 'Database Cluster', detail: 'Supabase PostgreSQL (ap-south-1)', status: 'Healthy' },
                       {
                         name: 'WhatsApp Service',
                         detail: `Sent: ${data?.stats.whatsapp.sent ?? 0} | Pending: ${data?.stats.whatsapp.pending ?? 0}`,

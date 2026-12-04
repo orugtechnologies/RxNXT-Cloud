@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { PatientHistoryResponse } from '@/types/api';
 
 export function usePatientHistory(patientId: string) {
@@ -8,47 +8,35 @@ export function usePatientHistory(patientId: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchHistory = useCallback(async (showSpinner = true) => {
     if (!patientId) return;
-
-    let mounted = true;
-
-    const fetchHistory = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(`/api/patients/${patientId}`);
-        if (!res.ok) {
-          const errorData = await res.json();
-          throw new Error(errorData.error || 'Failed to fetch patient history');
-        }
-        const json = await res.json();
-        if (mounted) {
-          setData(json);
-        }
-      } catch (err: any) {
-        if (mounted) {
-          setError(err.message);
-        }
-      } finally {
-        if (mounted) {
-          setIsLoading(false);
-        }
+    if (showSpinner) setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/patients/${patientId}`);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Failed to fetch patient history');
       }
-    };
-
-    fetchHistory();
-
-    return () => {
-      mounted = false;
-    };
+      const json = await res.json();
+      setData(json);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      if (showSpinner) setIsLoading(false);
+    }
   }, [patientId]);
+
+  useEffect(() => {
+    fetchHistory(true);
+  }, [fetchHistory]);
 
   return { 
     patient: data?.patient, 
     encounters: data?.encounters || [], 
     bills: (data as any)?.bills || [],
     isLoading, 
-    error 
+    error,
+    refetch: () => fetchHistory(false),
   };
 }

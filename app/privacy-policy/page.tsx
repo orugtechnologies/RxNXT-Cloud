@@ -78,9 +78,9 @@ export default function PrivacyPolicyPage() {
             <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
               <Server className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-slate-900 text-sm">100% Indian Data Sovereignty</h3>
+            <h3 className="font-bold text-slate-900 text-sm">Indian Cloud DB Hosting</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              All clinical databases, prescriptions, and backups are hosted in Mumbai, India (ap-south-1). No foreign cross-border health data routing.
+              Primary clinical databases and patient records are hosted in Mumbai, India (AWS ap-south-1 via Supabase). WhatsApp prescriptions and dose reminders traverse Meta Platforms&apos; global WhatsApp Cloud API strictly over TLS-encrypted channels when patients opt in.
             </p>
           </div>
 
@@ -200,7 +200,7 @@ export default function PrivacyPolicyPage() {
             Under National Medical Commission regulations and the Indian Medical Council (Professional Conduct, Etiquette and Ethics) Regulations, registered medical practitioners are legally required to maintain inpatient and outpatient clinical records for a minimum duration of <strong>3 (three) years</strong> from the date of commencement of treatment.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
-            RxNXT™ preserves clinical records throughout the clinic&apos;s active subscription and ensures compliance with statutory medical preservation periods. Upon clinic termination, clinics have a 60-day window to export complete historical records.
+            RxNXT™ preserves clinical records throughout the clinic&apos;s active subscription and supports patient-level 1-click JSON/CSV data portability exports directly inside Patient Records. Clinics requesting a complete clinic-wide archive export upon termination can contact <a href="mailto:privacy@rxnxt.com" className="text-emerald-700 font-semibold underline">privacy@rxnxt.com</a> within 60 days.
           </p>
         </section>
 
@@ -257,7 +257,7 @@ export default function PrivacyPolicyPage() {
             In accordance with Section 8(10) of the DPDP Act 2023, RxNXT™ has designated a Data Protection & Grievance Officer to resolve privacy questions, data requests, or complaints:
           </p>
           <div className="bg-white p-5 rounded-2xl border border-emerald-200 text-xs text-slate-800 space-y-2 shadow-sm">
-            <div><strong>Designation:</strong> Data Protection & Grievance Redressal Officer</div>
+            <div><strong>Grievance Officer:</strong> Shivaraam Pamukuntla — Founder &amp; Designated Grievance Officer</div>
             <div><strong>Platform:</strong> RxNXT™ Cloud (Orug Technologies)</div>
             <div><strong>Registered Entity:</strong> Orug Technologies, Warangal, Telangana, India</div>
             <div><strong>Official Email:</strong> <a href="mailto:privacy@rxnxt.com" className="text-emerald-700 font-bold underline">privacy@rxnxt.com</a> / <a href="mailto:support@rxnxt.com" className="text-emerald-700 font-bold underline">support@rxnxt.com</a></div>

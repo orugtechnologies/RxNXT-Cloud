@@ -122,6 +122,7 @@ export async function GET() {
         prescriptionCount: c._count.prescriptions,
         avgSpeedSeconds: clinicSpeedLookup.get(c.id) || 45, // Default/fallback estimate
         doctors: c.users.filter((u) => u.role.toLowerCase() === 'doctor'),
+        users: c.users,
       };
     });
 
