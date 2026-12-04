@@ -33,35 +33,48 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
   let isClinicAdmin = typeof user.isClinicAdmin === 'boolean' ? user.isClinicAdmin : (user.role === 'clinic_admin' || user.role === 'admin' || user.role === 'superadmin');
   let isClinicOwner = typeof user.isClinicOwner === 'boolean' ? user.isClinicOwner : false;
 
-  // Auto-heal clinicId and isClinicAdmin if missing from session
-  if ((!clinicId || user.isClinicAdmin === undefined) && email) {
+  // Verify live account status & resolve clinicId/admin state from database so deactivated users are blocked immediately
+  let liveRole = user.role ?? 'doctor';
+  if (prisma.user?.findUnique && (user.id || email)) {
     try {
       const dbUser = await prisma.user.findUnique({
-        where: { email },
-        include: { clinic: true },
+        where: user.id ? { id: user.id } : { email },
+        select: {
+          id: true,
+          status: true,
+          role: true,
+          clinicId: true,
+          clinic: { select: { name: true, email: true } },
+        },
       });
-      if (dbUser?.clinicId) {
-        clinicId = dbUser.clinicId;
-        clinicName = dbUser.clinic?.name || clinicName;
-        const isOwner = Boolean(dbUser.clinic?.email && dbUser.clinic.email.toLowerCase().trim() === email);
-        isClinicOwner = isOwner;
-        isClinicAdmin = dbUser.role === 'clinic_admin' || dbUser.role === 'admin' || dbUser.role === 'superadmin' || isOwner;
+      if (dbUser) {
+        if (dbUser.status && dbUser.status !== 'ACTIVE') {
+          return null;
+        }
+        liveRole = dbUser.role || liveRole;
+        if (dbUser.clinicId) {
+          clinicId = dbUser.clinicId;
+          clinicName = dbUser.clinic?.name || clinicName;
+          const isOwner = Boolean(dbUser.clinic?.email && dbUser.clinic.email.toLowerCase().trim() === email);
+          isClinicOwner = isOwner;
+          isClinicAdmin = liveRole === 'clinic_admin' || liveRole === 'admin' || liveRole === 'superadmin' || isOwner;
+        }
       }
     } catch (e) {
-      console.error('Failed to resolve clinicId/isClinicAdmin from DB:', e);
+      console.error('Failed to verify live user status/clinicId from DB:', e);
     }
   }
 
   // Strict Multi-Tenancy Guard: If clinicId is still missing and user is not superadmin, deny access
-  if (!clinicId && user.role !== 'superadmin') {
-    console.warn(`[Multi-Tenancy Guard] User ${email} has no clinicId assigned. Access denied.`);
+  if (!clinicId && liveRole !== 'superadmin') {
+    console.warn(`[Multi-Tenancy Guard] User ${user.id || 'unknown'} has no clinicId assigned. Access denied.`);
     return null;
   }
 
   return {
     id: user.id,
     email,
-    role: user.role ?? 'doctor',
+    role: liveRole,
     clinicId,
     fullName: user.name ?? null,
     clinicName,

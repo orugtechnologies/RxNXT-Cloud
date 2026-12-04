@@ -2,18 +2,41 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { renewClinicSubscription } from '@/lib/subscription';
+import { verifyBillingAuthorization } from '@/lib/paymentVerification';
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  // Only clinic_admin or doctor can renew
-  if (user.role !== 'clinic_admin' && user.role !== 'admin' && user.role !== 'doctor') {
-    return NextResponse.json({ error: 'Permission denied. Only Clinic Admins or Doctors can manage subscriptions.' }, { status: 403 });
+  if (!user.isClinicAdmin && user.role !== 'superadmin') {
+    return NextResponse.json({ error: 'Permission denied. Only Clinic Administrators can manage subscriptions.' }, { status: 403 });
   }
 
   try {
-    const { plan, tier, billingCycle, paymentRef, amount } = await request.json();
+    const body = await request.json();
+    const {
+      plan,
+      tier,
+      billingCycle,
+      paymentRef,
+      amount,
+      razorpayOrderId,
+      razorpayPaymentId,
+      razorpaySignature,
+    } = body || {};
+
+    const authCheck = verifyBillingAuthorization({
+      userRole: user.role,
+      razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId || paymentRef,
+      razorpaySignature,
+    });
+    if (!authCheck.authorized) {
+      return NextResponse.json(
+        { error: authCheck.error, message: authCheck.message },
+        { status: authCheck.status || 402 }
+      );
+    }
 
     // Map tier to plan if tier is supplied
     let resolvedPlan = plan;

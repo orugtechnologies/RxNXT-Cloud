@@ -27,8 +27,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Clinic name is required when creating a new clinic.' }, { status: 400 });
     }
 
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 });
+    if (password.length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
     }
 
     const cleanEmail = email.toLowerCase().trim();
@@ -52,6 +52,22 @@ export async function POST(request: Request) {
         const existingClinic = await tx.clinic.findUnique({ where: { inviteCode } });
         if (!existingClinic) {
           throw new Error("Invalid or expired invite link. Please ask your clinic administrator for a new link.");
+        }
+        // Enforce clinic doctor seat limit on invite-based joins
+        if (tx.user?.count) {
+          const isTrial = existingClinic.subscriptionTier === 'TRIAL';
+          const effectiveBaseSeats = isTrial ? (existingClinic.baseSeats ?? 2) : (existingClinic.baseSeats || 1);
+          const totalAllowedSeats = effectiveBaseSeats + (existingClinic.additionalSeats || 0);
+          const activeDoctorCount = await tx.user.count({
+            where: {
+              clinicId: existingClinic.id,
+              role: { in: ['doctor', 'clinic_admin'] },
+              status: 'ACTIVE',
+            },
+          });
+          if (activeDoctorCount >= totalAllowedSeats) {
+            throw new Error(`This clinic has reached its limit of ${totalAllowedSeats} doctor seats. Ask your clinic administrator to add seats.`);
+          }
         }
         activeClinicId = existingClinic.id;
         assignedRole = 'doctor';
@@ -92,7 +108,7 @@ export async function POST(request: Request) {
           specialization: specialization?.trim() || (assignedRole === 'doctor' ? 'General Physician' : null),
           registrationNumber: registrationNumber?.trim() || null,
           phone: phone?.trim() || clinicPhone?.trim() || null,
-          verificationStatus: 'VERIFIED',
+          verificationStatus: registrationNumber?.trim() ? 'PENDING' : 'UNVERIFIED',
         },
       });
 
@@ -109,6 +125,10 @@ export async function POST(request: Request) {
 
   } catch (err: any) {
     console.error('Register error:', err);
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+    const safeMsg =
+      err?.message?.includes('invite link') || err?.message?.includes('doctor seats')
+        ? err.message
+        : 'Registration failed. Please check your details and try again.';
+    return NextResponse.json({ error: safeMsg }, { status: 500 });
   }
 }

@@ -34,6 +34,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  const allowedBillingRoles = ['receptionist', 'admin', 'clinic_admin', 'doctor', 'superadmin'];
+  if (!allowedBillingRoles.includes((user.role || '').toLowerCase())) {
+    return NextResponse.json({ error: 'Forbidden: Insufficient permissions to modify billing records.' }, { status: 403 });
+  }
+
   try {
     const body = await req.json();
     const {

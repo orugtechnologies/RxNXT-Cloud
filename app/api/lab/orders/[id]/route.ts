@@ -6,10 +6,16 @@ import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 import { transitionPatientQueueToReturnedReady } from '@/lib/labQueueHelper';
 
+const LAB_VIEW_ROLES = ['lab_technician', 'lab', 'labtechnician', 'doctor', 'clinic_admin', 'admin', 'nurse', 'superadmin'];
+const LAB_MUTATE_ROLES = ['lab_technician', 'lab', 'labtechnician', 'doctor', 'clinic_admin', 'admin', 'superadmin'];
+
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!LAB_VIEW_ROLES.includes((user.role || '').toLowerCase())) {
+    return NextResponse.json({ error: 'Forbidden: Insufficient permissions to view lab order.' }, { status: 403 });
   }
 
   const { id } = params;
@@ -81,6 +87,16 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   try {
     const body = await request.json();
     const { status, notes, priority, action, paymentMethod = 'UPI', amount } = body;
+
+    const callerRole = (user.role || '').toLowerCase();
+    const isPaymentOnly = action === 'COLLECT_PAYMENT';
+    const canPerformAction = isPaymentOnly
+      ? [...LAB_MUTATE_ROLES, 'receptionist'].includes(callerRole)
+      : LAB_MUTATE_ROLES.includes(callerRole);
+
+    if (!canPerformAction) {
+      return NextResponse.json({ error: 'Forbidden: Insufficient permissions to update lab order.' }, { status: 403 });
+    }
 
     const existing = await prisma.labOrder.findUnique({
       where: { id },

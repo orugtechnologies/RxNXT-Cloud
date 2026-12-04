@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 import { WALLET_RECHARGE_PACKAGES } from '@/lib/wallet';
+import { verifyBillingAuthorization } from '@/lib/paymentVerification';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
@@ -42,15 +43,29 @@ export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  if (user.role !== 'clinic_admin' && user.role !== 'admin' && user.role !== 'doctor' && user.role !== 'superadmin') {
-    return NextResponse.json({ error: 'Permission denied. Only Clinic Admins or Doctors can recharge wallet.' }, { status: 403 });
+  if (!user.isClinicAdmin && user.role !== 'superadmin') {
+    return NextResponse.json({ error: 'Permission denied. Only Clinic Administrators can recharge wallet.' }, { status: 403 });
   }
 
   try {
-    const { packageId, paymentRef } = await request.json();
+    const body = await request.json();
+    const { packageId, paymentRef, razorpayOrderId, razorpayPaymentId, razorpaySignature } = body || {};
     const pack = WALLET_RECHARGE_PACKAGES[packageId];
     if (!pack) {
       return NextResponse.json({ error: 'Invalid recharge package selected.' }, { status: 400 });
+    }
+
+    const authCheck = verifyBillingAuthorization({
+      userRole: user.role,
+      razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId || paymentRef,
+      razorpaySignature,
+    });
+    if (!authCheck.authorized) {
+      return NextResponse.json(
+        { error: authCheck.error, message: authCheck.message },
+        { status: authCheck.status || 402 }
+      );
     }
 
     const finalRef = paymentRef || `WAL_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;

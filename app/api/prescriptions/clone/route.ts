@@ -3,25 +3,58 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 import { parseMedicineDurationDays } from '@/lib/prescriptionScheduleFormatter';
+import { isDrugNameRestricted } from '@/lib/restrictedDrugs';
+import { getClinicSubscription } from '@/lib/subscription';
 
 // Clone a prescription for the same or a different patient
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  // Clinical RBAC: Strictly restricted to licensed doctors
+  if (user.role !== 'doctor') {
+    return NextResponse.json(
+      { error: 'Permission denied. Only authorized medical practitioners (doctors) can issue or clone prescriptions.' },
+      { status: 403 }
+    );
+  }
+
   try {
+    const sub = await getClinicSubscription(user.clinicId);
+    if (!sub.allowed) {
+      return NextResponse.json({
+        error: sub.isUsageLocked ? 'TRIAL_USAGE_LIMIT_REACHED' : 'SUBSCRIPTION_EXPIRED',
+        message: sub.isUsageLocked
+          ? 'You have reached your 150 free prescription trial limit. Please select a subscription tier to continue.'
+          : 'Your subscription has expired. Please renew your subscription to continue.',
+        subscription: sub,
+      }, { status: 403 });
+    }
+
     const { sourcePrescriptionId, targetPatientId, chiefComplaint, diagnosis, notes, followUpDate } = await request.json();
 
     // Fetch the source prescription + medicines
     const source = await prisma.prescription.findFirst({
       where: { id: sourcePrescriptionId, clinicId: user.clinicId },
       include: {
-        medicines: true,
+        medicines: {
+          include: { drug: { select: { isRestricted: true } } },
+        },
         encounter: true,
       },
     });
 
     if (!source) return NextResponse.json({ error: 'Source prescription not found' }, { status: 404 });
+
+    const hasRestricted = source.medicines.some(
+      (m) => m.drug?.isRestricted || isDrugNameRestricted(m.customName || '')
+    );
+    if (hasRestricted) {
+      return NextResponse.json(
+        { error: 'Cannot prescribe or clone restricted drugs or narcotics via telemedicine.' },
+        { status: 400 }
+      );
+    }
 
     if (targetPatientId) {
       const targetPatient = await prisma.patient.findFirst({
@@ -139,6 +172,15 @@ export async function POST(request: Request) {
             messageType: 'MEDICINE',
           }
         });
+      }
+
+      if (tx.clinic?.update) {
+        try {
+          await tx.clinic.update({
+            where: { id: user.clinicId },
+            data: { prescriptionsCount: { increment: 1 } },
+          });
+        } catch {}
       }
 
       return { encounter, prescription, medicines_copied: source.medicines.length };

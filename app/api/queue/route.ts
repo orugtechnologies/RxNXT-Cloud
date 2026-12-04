@@ -8,6 +8,11 @@ export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  const allowedQueueRoles = ['receptionist', 'nurse', 'doctor', 'clinic_admin', 'admin', 'superadmin'];
+  if (!allowedQueueRoles.includes((user.role || '').toLowerCase())) {
+    return NextResponse.json({ error: 'Forbidden: Insufficient permissions to manage OPD queue.' }, { status: 403 });
+  }
+
   try {
     const clinicId = user.clinicId;
     if (!clinicId) {
@@ -29,6 +34,30 @@ export async function POST(request: Request) {
 
     if (!patientId || !doctorId) {
       return NextResponse.json({ error: 'Patient ID and Doctor ID are required' }, { status: 400 });
+    }
+
+    // Tenant Boundary Check: Verify both patient and target doctor belong to this clinic
+    const [ownedPatient, ownedDoctor] = await Promise.all([
+      prisma.patient.findFirst({
+        where: { id: patientId, clinicId: user.clinicId },
+        select: { id: true },
+      }),
+      prisma.user.findFirst({
+        where: {
+          id: doctorId,
+          clinicId: user.clinicId,
+          status: 'ACTIVE',
+          role: { in: ['doctor', 'clinic_admin', 'admin'] },
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!ownedPatient) {
+      return NextResponse.json({ error: 'Patient not found in your clinic.' }, { status: 404 });
+    }
+    if (!ownedDoctor) {
+      return NextResponse.json({ error: 'Selected doctor not found or inactive in your clinic.' }, { status: 404 });
     }
 
     // Check if there is already a WAITING queue item for this patient today

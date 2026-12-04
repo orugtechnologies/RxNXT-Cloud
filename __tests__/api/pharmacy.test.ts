@@ -9,6 +9,7 @@ jest.mock('@/lib/prisma', () => ({
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     prescription: {
@@ -109,7 +110,7 @@ describe('Pharmacy & Inventory System API', () => {
       };
 
       (prisma.dispenseLog.create as jest.Mock).mockResolvedValueOnce(mockDispenseLog);
-      (prisma.pharmacyItem.update as jest.Mock).mockResolvedValueOnce({});
+      (prisma.pharmacyItem.updateMany as jest.Mock).mockResolvedValueOnce({ count: 1 });
       (prisma.prescription.update as jest.Mock).mockResolvedValueOnce({
         id: 'rx-101',
         dispenseStatus: 'DISPENSED',
@@ -136,8 +137,8 @@ describe('Pharmacy & Inventory System API', () => {
 
       expect(data.success).toBe(true);
       expect(prisma.dispenseLog.create).toHaveBeenCalled();
-      expect(prisma.pharmacyItem.update).toHaveBeenCalledWith({
-        where: { id: 'item-1' },
+      expect(prisma.pharmacyItem.updateMany).toHaveBeenCalledWith({
+        where: { id: 'item-1', clinicId: 'clinic-demo', quantityInStock: { gte: 2 } },
         data: { quantityInStock: { decrement: 2 } },
       });
       expect(prisma.prescription.update).toHaveBeenCalledWith({

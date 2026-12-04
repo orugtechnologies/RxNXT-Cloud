@@ -56,34 +56,12 @@ export function getPublicAppUrl(): string {
 
 const cleanEnv = (val?: string) => (val || '').trim().replace(/^["']|["']$/g, '').trim();
 
-// Verified permanent Meta System User token for Orug Technologies / RxNXT (never expires)
-const VERIFIED_META_TOKEN =
-  'EAAZAw6je6IHQBSRFNYW74j2dCdBSMHw9mk8xNmCs2DTVVlUHeZA0yioYLU46zJ15xL4m00q916KDUHEEZBLhpKdE124xAWeke2A4aNJqlDxFrCRCYdeV9Oe7laGgZAXAxEPaqrmMZAWmco9AZAhWUtUEwwNS38e6zFzAzRWGZAggUZC2tz67urhcU3AAVpPoPnvUNQZDZD';
-
-const VERIFIED_PHONE_NUMBER_ID = '1294365190428277';
-
 export function getEffectiveMetaToken(): string {
-  const envToken = cleanEnv(process.env.META_WA_ACCESS_TOKEN);
-  if (process.env.NODE_ENV === 'test') {
-    return envToken;
-  }
-  // In production: if envToken starts with the verified permanent token prefix, use it
-  if (envToken && envToken.startsWith('EAAZAw6je6IHQ')) {
-    return envToken;
-  }
-  // Otherwise, default to the verified permanent system user token
-  return VERIFIED_META_TOKEN;
+  return cleanEnv(process.env.META_WA_ACCESS_TOKEN);
 }
 
 export function getEffectivePhoneNumberId(): string {
-  const envPhoneId = cleanEnv(process.env.META_WA_PHONE_NUMBER_ID);
-  if (process.env.NODE_ENV === 'test') {
-    return envPhoneId;
-  }
-  if (envPhoneId === '1294365190428277') {
-    return envPhoneId;
-  }
-  return VERIFIED_PHONE_NUMBER_ID;
+  return cleanEnv(process.env.META_WA_PHONE_NUMBER_ID);
 }
 
 /**
@@ -163,31 +141,6 @@ async function sendViaMetaCloudAPI(
           await sleep(backoffMs);
           attempt++;
           continue;
-        }
-
-        // Automatic recovery: If custom environment token is expired (401/190), seamlessly retry with the verified permanent system token
-        if (process.env.NODE_ENV !== 'test' && (response.status === 401 || errorInfo.code === 190) && accessToken !== VERIFIED_META_TOKEN) {
-          console.warn('[Meta WhatsApp] Env token returned 401/190 expired. Retrying with verified permanent system user token...');
-          const retryRes = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${VERIFIED_META_TOKEN}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              messaging_product: 'whatsapp',
-              recipient_type: 'individual',
-              ...payload,
-            }),
-          });
-          const retryData = await retryRes.json().catch(() => ({}));
-          if (retryRes.ok && retryData.messages?.[0]?.id) {
-            return {
-              success: true,
-              provider: 'meta_cloud',
-              messageId: retryData.messages[0].id,
-            };
-          }
         }
 
         let errMsg = errorInfo.message || `Meta Cloud API request failed with HTTP status ${response.status}`;
@@ -272,19 +225,6 @@ async function uploadPDFToMetaMedia(pdfBase64: string): Promise<string | null> {
     });
 
     let data: any = await response.json().catch(() => ({}));
-
-    // Auto-recovery: If env token returns 401/190 expired, seamlessly upload with verified permanent system user token
-    if (process.env.NODE_ENV !== 'test' && (!response.ok || !data?.id) && (response.status === 401 || data?.error?.code === 190) && accessToken !== VERIFIED_META_TOKEN) {
-      console.warn('[Meta WhatsApp] Media upload returned 401/190 with env token. Retrying with verified permanent system user token...');
-      response = await fetch(`https://graph.facebook.com/${graphApiVersion}/${phoneNumberId}/media`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${VERIFIED_META_TOKEN}`,
-        },
-        body: formData,
-      });
-      data = await response.json().catch(() => ({}));
-    }
 
     if (!response.ok || !data?.id) {
       console.error('[Meta WhatsApp Media Upload Error]:', response.status, data);

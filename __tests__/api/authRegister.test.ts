@@ -69,7 +69,7 @@ describe('Auth Register API (Without NMC Gating)', () => {
     expect(data.error).toContain('Clinic name is required');
   });
 
-  it('rejects short passwords under 6 characters', async () => {
+  it('rejects short passwords under 8 characters', async () => {
     const req = {
       json: async () => ({
         fullName: 'Dr. Test Doctor',
@@ -83,7 +83,7 @@ describe('Auth Register API (Without NMC Gating)', () => {
     const data = await response.json();
 
     expect(response.status).toBe(400);
-    expect(data.error).toContain('Password must be at least 6 characters');
+    expect(data.error).toContain('Password must be at least 8 characters');
   });
 
   it('rejects duplicate email registrations', async () => {

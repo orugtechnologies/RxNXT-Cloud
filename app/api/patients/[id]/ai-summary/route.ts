@@ -12,6 +12,11 @@ export async function GET(
     const user = await getAuthenticatedUser();
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    const clinicalRoles = ['doctor', 'clinic_admin', 'admin', 'nurse', 'superadmin'];
+    if (!clinicalRoles.includes((user.role || '').toLowerCase())) {
+      return NextResponse.json({ error: 'Forbidden: Clinical role required to view AI clinical summary.' }, { status: 403 });
+    }
+
     const patientId = params.id;
     if (!patientId) return NextResponse.json({ error: 'Patient ID required' }, { status: 400 });
 

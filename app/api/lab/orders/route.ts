@@ -6,10 +6,24 @@ import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 import { getTemplateForTest, getTestDefaultPrice } from '@/lib/labTemplates';
 
+const LAB_READ_ORDER_ROLES = [
+  'doctor',
+  'clinic_admin',
+  'admin',
+  'lab_technician',
+  'lab',
+  'labtechnician',
+  'nurse',
+  'superadmin',
+];
+
 export async function GET(request: Request) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!LAB_READ_ORDER_ROLES.includes((user.role || '').toLowerCase())) {
+    return NextResponse.json({ error: 'Forbidden: Insufficient permissions to access lab orders.' }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);
@@ -92,6 +106,9 @@ export async function POST(request: Request) {
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (!LAB_READ_ORDER_ROLES.includes((user.role || '').toLowerCase())) {
+    return NextResponse.json({ error: 'Forbidden: Insufficient permissions to create lab orders.' }, { status: 403 });
+  }
 
   try {
     const body = await request.json();
@@ -164,7 +181,20 @@ export async function POST(request: Request) {
     // If no queue item exists today (e.g. doctor consulted directly without front desk token),
     // auto-create a QueueItem with status IN_PROCEDURE so the return loop works seamlessly!
     let resolvedQueueItemId = queueItemId || null;
-    let targetDoctorId = doctorId || null;
+    let targetDoctorId: string | null = null;
+    if (doctorId && prisma.user?.findFirst) {
+      const clinicDoctorCheck = await prisma.user.findFirst({
+        where: {
+          id: doctorId,
+          clinicId: user.clinicId,
+          role: { in: ['doctor', 'clinic_admin', 'admin'] },
+        },
+        select: { id: true },
+      });
+      targetDoctorId = clinicDoctorCheck?.id || null;
+    } else if (doctorId) {
+      targetDoctorId = doctorId;
+    }
     if (!targetDoctorId && (user.role === 'doctor' || user.role === 'clinic_admin' || user.role === 'admin')) {
       targetDoctorId = user.id;
     }
@@ -184,10 +214,18 @@ export async function POST(request: Request) {
 
       if (resolvedQueueItemId) {
         try {
-          await prisma.queueItem.update({
-            where: { id: resolvedQueueItemId },
-            data: { status: 'IN_PROCEDURE' },
+          const ownedQueue = await prisma.queueItem.findFirst({
+            where: { id: resolvedQueueItemId, clinicId: user.clinicId },
+            select: { id: true },
           });
+          if (ownedQueue) {
+            await prisma.queueItem.update({
+              where: { id: ownedQueue.id },
+              data: { status: 'IN_PROCEDURE' },
+            });
+          } else {
+            resolvedQueueItemId = null;
+          }
         } catch {}
       } else {
         const activeQueueItem = await prisma.queueItem.findFirst({

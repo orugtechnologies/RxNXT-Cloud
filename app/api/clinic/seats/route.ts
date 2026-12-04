@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
+import { verifyBillingAuthorization } from '@/lib/paymentVerification';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
@@ -54,13 +55,32 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { seatsToAdd = 1, paymentRef } = await request.json();
+    const body = await request.json();
+    const { seatsToAdd = 1, paymentRef, razorpayOrderId, razorpayPaymentId, razorpaySignature } = body || {};
+    const parsedSeats = Number(seatsToAdd);
+
+    if (!Number.isInteger(parsedSeats) || parsedSeats < 1 || parsedSeats > 25) {
+      return NextResponse.json({ error: 'seatsToAdd must be a valid integer between 1 and 25.' }, { status: 400 });
+    }
+
+    const authCheck = verifyBillingAuthorization({
+      userRole: user.role,
+      razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId || paymentRef,
+      razorpaySignature,
+    });
+    if (!authCheck.authorized) {
+      return NextResponse.json(
+        { error: authCheck.error, message: authCheck.message },
+        { status: authCheck.status || 402 }
+      );
+    }
 
     const result = await prisma.$transaction(async (tx) => {
       const updated = await tx.clinic.update({
         where: { id: user.clinicId },
         data: {
-          additionalSeats: { increment: Number(seatsToAdd) },
+          additionalSeats: { increment: parsedSeats },
         },
         select: {
           id: true,
@@ -74,7 +94,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `Successfully added ${seatsToAdd} additional doctor seat(s).`,
+      message: `Successfully added ${parsedSeats} additional doctor seat(s).`,
       totalSeats: result.baseSeats + result.additionalSeats,
       additionalSeats: result.additionalSeats,
     });

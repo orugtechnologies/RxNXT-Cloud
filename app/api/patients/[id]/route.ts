@@ -74,7 +74,11 @@ export async function GET(
       created_at: patient.createdAt.toISOString(),
     };
 
-    const formattedEncounters = patient.encounters.map(enc => ({
+    const isClinicalRole = ['doctor', 'clinic_admin', 'admin', 'nurse', 'lab_technician', 'lab', 'labtechnician', 'pharmacist', 'superadmin'].includes(
+      (user.role || '').toLowerCase()
+    );
+
+    const formattedEncounters = isClinicalRole ? patient.encounters.map(enc => ({
       id: enc.id,
       created_at: enc.createdAt.toISOString(),
       chief_complaint: enc.chiefComplaint,
@@ -93,7 +97,7 @@ export async function GET(
         duration: med.duration,
         instructions: med.instructions
       })) : []
-    }));
+    })) : [];
 
     return NextResponse.json({ 
       patient: formattedPatient,

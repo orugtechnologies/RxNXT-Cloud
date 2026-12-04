@@ -7,10 +7,15 @@ import { prisma } from '@/lib/prisma';
 import { evaluateOverallAbnormal, LabParameterResult } from '@/lib/labTemplates';
 import { transitionPatientQueueToReturnedReady } from '@/lib/labQueueHelper';
 
+const LAB_RESULT_WRITE_ROLES = ['lab_technician', 'lab', 'labtechnician', 'doctor', 'clinic_admin', 'admin', 'superadmin'];
+
 export async function PUT(request: Request, { params }: { params: { id: string } }) {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!LAB_RESULT_WRITE_ROLES.includes((user.role || '').toLowerCase())) {
+    return NextResponse.json({ error: 'Forbidden: Only lab technicians or doctors can enter lab results.' }, { status: 403 });
   }
 
   const { id } = params;

@@ -7,14 +7,13 @@ import { NextResponse } from 'next/server';
  * which is hosted directly by Meta and does not require wake-up pings.
  */
 export async function GET(request: Request) {
-  // Security check for Vercel Cron if CRON_SECRET is configured
+  // Security check for Vercel Cron: fail-closed in production if CRON_SECRET is missing
   const authHeader = request.headers.get('authorization');
-  if (
-    process.env.NODE_ENV === 'production' &&
-    process.env.CRON_SECRET &&
-    authHeader !== `Bearer ${process.env.CRON_SECRET}`
-  ) {
-    return new Response('Unauthorized', { status: 401 });
+  if (process.env.NODE_ENV === 'production') {
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+      return new Response('Unauthorized', { status: 401 });
+    }
   }
 
   return NextResponse.json({

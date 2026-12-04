@@ -7,25 +7,28 @@ export async function POST(request: Request) {
   try {
     const rawBody = await request.text();
     const signature = request.headers.get('x-razorpay-signature');
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
 
-    // Verify webhook signature when secret is configured
-    if (webhookSecret) {
-      if (!signature) {
-        return NextResponse.json({ error: 'Missing webhook signature header' }, { status: 400 });
-      }
+    // Fail-closed: Never process billing webhooks without a configured secret and valid HMAC signature
+    if (!webhookSecret) {
+      console.error('[Wallet Webhook] RAZORPAY_WEBHOOK_SECRET is not configured.');
+      return NextResponse.json({ error: 'Webhook verification secret not configured' }, { status: 503 });
+    }
 
-      const expectedSignature = crypto
-        .createHmac('sha256', webhookSecret)
-        .update(rawBody)
-        .digest('hex');
+    if (!signature) {
+      return NextResponse.json({ error: 'Missing webhook signature header' }, { status: 400 });
+    }
 
-      const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
-      const receivedBuffer = Buffer.from(signature, 'utf8');
+    const expectedSignature = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(rawBody)
+      .digest('hex');
 
-      if (expectedBuffer.length !== receivedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)) {
-        return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 400 });
-      }
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
+    const receivedBuffer = Buffer.from(signature, 'utf8');
+
+    if (expectedBuffer.length !== receivedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)) {
+      return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
     }
 
     const payload = JSON.parse(rawBody || '{}');

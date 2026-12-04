@@ -34,6 +34,9 @@ export async function POST(request: Request) {
 
       const preparedItems = items.map((it: any) => {
         const qty = Number(it.quantity) || 1;
+        if (!Number.isFinite(qty) || qty <= 0) {
+          throw new Error(`Invalid dispense quantity for "${it.medicineName || 'Medicine'}".`);
+        }
         const price = Number(it.unitPrice) || 0.0;
         const total = qty * price;
         totalAmount += total;
@@ -70,17 +73,25 @@ export async function POST(request: Request) {
         },
       });
 
-      // 2. Decrement inventory stock quantities for matched inventory items
+      // 2. Decrement inventory stock quantities strictly within the caller's clinic
       for (const it of preparedItems) {
         if (it.pharmacyItemId) {
-          await tx.pharmacyItem.update({
-            where: { id: it.pharmacyItemId },
+          const updatedStock = await tx.pharmacyItem.updateMany({
+            where: {
+              id: it.pharmacyItemId,
+              clinicId: user.clinicId,
+              quantityInStock: { gte: it.quantity },
+            },
             data: {
               quantityInStock: {
                 decrement: it.quantity,
               },
             },
           });
+
+          if (updatedStock.count === 0) {
+            throw new Error(`Inventory item not found in this clinic or insufficient stock for "${it.medicineName}".`);
+          }
         }
       }
 
