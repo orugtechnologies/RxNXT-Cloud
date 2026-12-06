@@ -113,13 +113,22 @@ export default function SubscriptionBillingPage() {
     }
   };
 
-  const plans = [
+  const plans: Array<{
+    id: string;
+    name: string;
+    tagline: string;
+    monthlyPrice: number | null;
+    annualPrice: number | null;
+    badge: string;
+    popular?: boolean;
+    features: string[];
+  }> = [
     {
       id: 'STARTER_MONTHLY',
       name: 'Starter Monthly',
       tagline: 'Ideal for solo practitioners & single-room OPD clinics',
-      monthlyPrice: 1499,
-      annualPrice: 14990,
+      monthlyPrice: null,
+      annualPrice: null,
       badge: 'Flexible',
       features: [
         'Unlimited Digital Prescriptions',
@@ -134,8 +143,8 @@ export default function SubscriptionBillingPage() {
       id: 'PRO_ANNUAL',
       name: 'Clinic Pro Annual',
       tagline: 'Best for growing clinics and multi-doctor practices',
-      monthlyPrice: 1249,
-      annualPrice: 14999,
+      monthlyPrice: null,
+      annualPrice: null,
       badge: 'Most Popular • Save 20%',
       popular: true,
       features: [
@@ -152,8 +161,8 @@ export default function SubscriptionBillingPage() {
       id: 'ENTERPRISE',
       name: 'Enterprise Multi-Branch',
       tagline: 'For hospital networks and multi-location medical centers',
-      monthlyPrice: 4999,
-      annualPrice: 49999,
+      monthlyPrice: null,
+      annualPrice: null,
       badge: 'Hospital Grade',
       features: [
         'Everything in Clinic Pro',
@@ -377,8 +386,13 @@ export default function SubscriptionBillingPage() {
 
                   <div className="pt-2 border-t border-slate-100">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-slate-900">
-                        ₹{displayPrice.toLocaleString('en-IN')}
+                      <span className="text-3xl font-extrabold text-slate-900 inline-flex items-baseline">
+                        <span>₹</span>
+                        {displayPrice !== null ? (
+                          displayPrice.toLocaleString('en-IN')
+                        ) : (
+                          <span className="inline-block w-20" aria-label="Pricing figure blank" />
+                        )}
                       </span>
                       <span className="text-xs text-slate-500 font-medium">
                         /{billingCycle === 'ANNUAL' ? 'year' : 'month'}
@@ -386,7 +400,13 @@ export default function SubscriptionBillingPage() {
                     </div>
                     {billingCycle === 'ANNUAL' && (
                       <p className="text-[11px] text-emerald-600 font-medium mt-0.5">
-                        Equivalent to ₹{Math.round(plan.annualPrice / 12).toLocaleString('en-IN')}/month
+                        Equivalent to ₹
+                        {plan.annualPrice !== null ? (
+                          Math.round(plan.annualPrice / 12).toLocaleString('en-IN')
+                        ) : (
+                          <span className="inline-block w-10" />
+                        )}
+                        /month
                       </p>
                     )}
                   </div>

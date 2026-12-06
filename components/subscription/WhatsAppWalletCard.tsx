@@ -20,6 +20,8 @@ interface WalletCardProps {
 }
 
 export default function WhatsAppWalletCard({ onRechargeSuccess }: WalletCardProps) {
+  // Keep display pricing figures blank until final numbers are confirmed
+  const showDisplayAmounts = false;
   const [balance, setBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [rechargingPackId, setRechargingPackId] = useState<string | null>(null);
@@ -164,9 +166,16 @@ export default function WhatsAppWalletCard({ onRechargeSuccess }: WalletCardProp
                 )}
                 <p className="text-xs font-bold text-slate-900">{pack.name}</p>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-lg font-bold text-slate-900">₹{pack.price.toLocaleString()}</span>
+                  <span className="text-lg font-bold text-slate-900 inline-flex items-baseline">
+                    <span>₹</span>
+                    {showDisplayAmounts ? (
+                      pack.price.toLocaleString()
+                    ) : (
+                      <span className="inline-block w-12" aria-label="Amount blank" />
+                    )}
+                  </span>
                   <span className="text-[10px] text-slate-500 font-normal">
-                    (₹{pack.perCredit.toFixed(2)}/credit)
+                    (₹{showDisplayAmounts ? pack.perCredit.toFixed(2) : '\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0'}/credit)
                   </span>
                 </div>
                 <div className="mt-2 text-xs font-semibold text-emerald-700 flex items-center gap-1">
@@ -194,7 +203,8 @@ export default function WhatsAppWalletCard({ onRechargeSuccess }: WalletCardProp
             ) : (
               <CreditCard className="h-4 w-4" />
             )}
-            Recharge {WALLET_RECHARGE_PACKAGES[selectedPackId]?.credits.toLocaleString()} Credits (₹{WALLET_RECHARGE_PACKAGES[selectedPackId]?.price})
+            Recharge {WALLET_RECHARGE_PACKAGES[selectedPackId]?.credits.toLocaleString()} Credits
+            {showDisplayAmounts ? ` (₹${WALLET_RECHARGE_PACKAGES[selectedPackId]?.price})` : ''}
           </Button>
         </div>
       </div>
