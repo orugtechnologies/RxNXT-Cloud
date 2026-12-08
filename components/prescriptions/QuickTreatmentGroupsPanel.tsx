@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Layers, Copy, ChevronDown, ChevronUp, Loader2, Pill, ArrowLeft, Plus } from 'lucide-react';
 import { PrescribedMedicine } from './PrescriptionCart';
 import { TreatmentGroup } from './TreatmentGroupsUI';
+import { CURATED_PROTOCOL_PACKS } from './ProtocolPacksBar';
 
 export default function QuickTreatmentGroupsPanel({ 
   isOpen, 
@@ -56,9 +57,10 @@ export default function QuickTreatmentGroupsPanel({
     try {
       const res = await fetch('/api/templates');
       const { data } = await res.json();
-      setTemplates(data || []);
+      setTemplates(data && data.length > 0 ? data : CURATED_PROTOCOL_PACKS);
     } catch (err) {
       console.error(err);
+      setTemplates(CURATED_PROTOCOL_PACKS);
     } finally {
       setLoading(false);
     }
