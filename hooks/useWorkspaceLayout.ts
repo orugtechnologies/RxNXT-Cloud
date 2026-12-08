@@ -26,13 +26,16 @@ export function useWorkspaceLayout() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Sync to localStorage and state
+  const LAYOUT_SYNC_EVENT = 'rxnxt_workspace_layout_change';
+
+  // Sync to localStorage and notify other hook instances (e.g. DoctorLayout <-> PrescriptionWorkspace)
   const setSidebarState = useCallback((state: SidebarState | ((prev: SidebarState) => SidebarState)) => {
     setRawSidebarState((prev) => {
       const next = typeof state === 'function' ? state(prev) : state;
       if (typeof window !== 'undefined') {
         localStorage.setItem('rxnxt_sidebar_state', next);
         localStorage.setItem('rxnxt_sidebar_collapsed', next === 'compact' ? 'true' : 'false');
+        window.dispatchEvent(new CustomEvent(LAYOUT_SYNC_EVENT, { detail: { sidebarState: next } }));
       }
       return next;
     });
@@ -43,6 +46,7 @@ export function useWorkspaceLayout() {
       const next = typeof val === 'function' ? val(prev) : val;
       if (typeof window !== 'undefined') {
         localStorage.setItem('rxnxt_header_collapsed', String(next));
+        window.dispatchEvent(new CustomEvent(LAYOUT_SYNC_EVENT, { detail: { headerCollapsed: next } }));
       }
       return next;
     });
@@ -75,7 +79,31 @@ export function useWorkspaceLayout() {
   }, [isFullWorkspace, setSidebarState, setHeaderCollapsed]);
 
   const toggleMobileMenu = useCallback(() => {
-    setMobileMenuOpen((prev) => !prev);
+    setMobileMenuOpen((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(LAYOUT_SYNC_EVENT, { detail: { mobileMenuOpen: next } }));
+      }
+      return next;
+    });
+  }, []);
+
+  // Listen for layout sync events across hook instances
+  useEffect(() => {
+    const handleSync = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      if (detail.sidebarState !== undefined) {
+        setRawSidebarState(detail.sidebarState);
+      }
+      if (detail.headerCollapsed !== undefined) {
+        setRawHeaderCollapsed(detail.headerCollapsed);
+      }
+      if (detail.mobileMenuOpen !== undefined) {
+        setMobileMenuOpen(detail.mobileMenuOpen);
+      }
+    };
+    window.addEventListener(LAYOUT_SYNC_EVENT, handleSync);
+    return () => window.removeEventListener(LAYOUT_SYNC_EVENT, handleSync);
   }, []);
 
   // Keyboard shortcut: Ctrl+B or Cmd+B to toggle sidebar, F10 for Full Workspace
