@@ -62,16 +62,16 @@ export default function FrequentDrugsBar({ onAddDrug, alreadyPrescribedIds = [] 
   };
 
   return (
-    <div className="mt-3.5 pt-3 border-t border-slate-100">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs sm:text-[13px] font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-          <Zap size={14} className="text-blue-600 fill-blue-600" />
-          My Frequent Drugs (1-Click Add)
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+          <Zap size={12} className="text-blue-600 fill-blue-600" />
+          My Frequent Drugs
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {frequentDrugs.map(drug => {
+      <div className="flex flex-wrap gap-1.5">
+        {frequentDrugs.slice(0, 10).map(drug => {
           const isAdded = alreadyPrescribedIds.includes(drug.drugId);
 
           return (
@@ -80,24 +80,23 @@ export default function FrequentDrugsBar({ onAddDrug, alreadyPrescribedIds = [] 
               type="button"
               onClick={() => handleChipClick(drug)}
               disabled={isAdded}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded-md border transition-colors flex items-center gap-1 cursor-pointer ${
                 isAdded
-                  ? 'bg-blue-50 text-blue-800 border-blue-200 font-bold cursor-not-allowed shadow-2xs'
-                  : 'bg-white text-slate-800 border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 hover:text-blue-900 ring-1 ring-slate-100 hover:ring-blue-200'
+                  ? 'bg-blue-50 text-blue-800 border-blue-300 font-semibold cursor-not-allowed'
+                  : 'bg-slate-100 text-slate-700 border-transparent hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800'
               }`}
               title={`${drug.name} ${drug.strength || ''}`.trim()}
             >
-              <Pill size={13} className={isAdded ? 'text-blue-700' : 'text-blue-600'} />
               <span>{drug.name}</span>
               {drug.strength && (
-                <span className="text-[10px] text-slate-400 font-normal">
+                <span className="text-[10px] text-slate-500 font-normal">
                   {drug.strength}
                 </span>
               )}
               {isAdded ? (
-                <Check size={12} className="text-blue-700 ml-0.5 stroke-[3]" />
+                <Check size={11} className="text-blue-700 stroke-[3]" />
               ) : (
-                <Plus size={12} className="text-slate-400 group-hover:text-emerald-600 ml-0.5" />
+                <Plus size={11} className="text-slate-400" />
               )}
             </button>
           );

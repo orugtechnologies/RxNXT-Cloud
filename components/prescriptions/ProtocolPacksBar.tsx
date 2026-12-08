@@ -148,90 +148,82 @@ export default function ProtocolPacksBar({
   };
 
   return (
-    <div className="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200 mb-3 shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
-        <div className="flex items-center space-x-2">
-          <div className="bg-blue-600 text-white p-1 rounded-md shadow-xs">
-            <Zap size={14} className="fill-current" />
-          </div>
-          <h3 className="text-xs sm:text-[13px] font-extrabold text-slate-900 uppercase tracking-wider flex items-center">
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Zap size={13} className="text-blue-600 fill-blue-600 shrink-0" />
+          <h3 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
             My Protocol Packs
-            <span className="ml-2 bg-blue-50 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-200">
-              1-Click Fill
-            </span>
           </h3>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           {cartCount > 0 && (
             <button
+              type="button"
               onClick={onOpenSaveModal}
-              className="flex items-center text-xs font-bold bg-white text-blue-700 hover:bg-blue-600 hover:text-white border border-slate-200 hover:border-blue-600 px-2.5 py-1 rounded-lg transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center text-[11px] font-semibold bg-white text-blue-700 hover:bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
               title="Save current cart medicines as a reusable protocol pack"
             >
-              <Plus size={13} className="mr-1 stroke-[3]" />
+              <Plus size={12} className="mr-1 stroke-[2.5]" />
               Save Cart as Pack
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => setShowAllPanel(true)}
-            className="flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-white/80 transition-colors"
+            className="inline-flex items-center text-[11px] font-semibold text-slate-600 hover:text-slate-900 px-2 py-0.5 rounded-md hover:bg-slate-200/70 transition-colors cursor-pointer"
           >
-            <FolderOpen size={13} className="mr-1 text-slate-400" />
+            <FolderOpen size={12} className="mr-1 text-slate-400" />
             All Packs ({displayedPacks.length})
           </button>
         </div>
       </div>
 
-      {/* Horizontal Scrollable Packs Row */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-1 pt-1 scrollbar-none">
+      <div className="flex flex-wrap items-center gap-1.5">
         {loading ? (
-          <div className="flex items-center text-xs text-slate-400 py-1.5 px-3">
-            <Loader2 size={13} className="animate-spin mr-2 text-emerald-600" />
-            Loading protocol packs...
+          <div className="flex items-center text-xs text-slate-400 py-1">
+            <Loader2 size={12} className="animate-spin mr-1.5 text-blue-600" />
+            Loading packs...
           </div>
         ) : displayedPacks.length === 0 ? (
-          <div className="flex items-center space-x-3 text-xs text-slate-500 py-1 px-2">
+          <div className="flex items-center gap-2 text-xs text-slate-500 py-0.5">
             <span className="italic">No saved protocol packs yet.</span>
-            {cartCount > 0 ? (
+            {cartCount > 0 && (
               <button
+                type="button"
                 onClick={onOpenSaveModal}
-                className="font-bold text-emerald-700 underline hover:text-emerald-800"
+                className="font-semibold text-blue-700 underline hover:text-blue-800 cursor-pointer"
               >
-                Save your first pack now
+                Save first pack
               </button>
-            ) : (
-              <span className="text-slate-400">Add medicines below and click "Save Cart as Pack"</span>
             )}
           </div>
         ) : (
-          displayedPacks.map((template) => {
+          displayedPacks.slice(0, 4).map((template) => {
             const isActive = activePackId === template.id;
 
             return (
               <button
                 key={template.id}
+                type="button"
                 onClick={() => handleApplyPack(template)}
-                className={`flex-shrink-0 flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all transform active:scale-95 border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors border cursor-pointer ${
                   isActive
-                    ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-sm ring-2 ring-blue-200'
-                    : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200 shadow-xs hover:border-slate-300 group'
+                    ? 'bg-blue-50 text-blue-800 border-blue-300'
+                    : 'bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-transparent hover:border-blue-200'
                 }`}
               >
                 {isActive ? (
-                  <Check size={14} className="text-blue-700 animate-bounce stroke-[3]" />
+                  <Check size={12} className="text-blue-700 stroke-[3]" />
                 ) : (
-                  <Sparkles size={14} className="text-emerald-500 group-hover:text-emerald-600 transition-colors" />
+                  <Sparkles size={12} className="text-teal-600 shrink-0" />
                 )}
                 <span>{template.name}</span>
-                <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md transition-colors ${
-                    isActive
-                      ? 'bg-white text-blue-700 border border-blue-200'
-                      : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
-                  }`}
-                >
+                <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${
+                  isActive ? 'bg-white text-blue-700' : 'bg-white/80 text-slate-500'
+                }`}>
                   {template.items.length} meds
                 </span>
               </button>

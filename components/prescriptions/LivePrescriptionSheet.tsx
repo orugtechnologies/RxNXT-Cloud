@@ -35,6 +35,7 @@ interface LivePrescriptionSheetProps {
   onProceedToReview: () => void;
   onOpenSaveModal: () => void;
   saving?: boolean;
+  previewOnly?: boolean;
 }
 
 export default function LivePrescriptionSheet({
@@ -50,6 +51,7 @@ export default function LivePrescriptionSheet({
   onProceedToReview,
   onOpenSaveModal,
   saving = false,
+  previewOnly = false,
 }: LivePrescriptionSheetProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
@@ -377,8 +379,9 @@ export default function LivePrescriptionSheet({
         </div>
       </div>
 
-      {/* Fitts's Law Primary Action Dock (Directly Anchored Under the Preview) */}
-      <div className="bg-white rounded-xl p-4 shadow-soft border border-slate-200/90 space-y-3">
+      {/* Fitts's Law Primary Action Dock (Hidden when shown inside Preview Modal) */}
+      {!previewOnly && (
+        <div className="bg-white rounded-xl p-4 shadow-soft border border-slate-200/90 space-y-3">
         <div className="flex items-center justify-between text-xs pb-2.5 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200">
@@ -438,6 +441,7 @@ export default function LivePrescriptionSheet({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

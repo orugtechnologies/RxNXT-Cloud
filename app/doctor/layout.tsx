@@ -5,7 +5,7 @@ import AppSidebar from '@/components/layout/AppSidebar';
 import AppHeader from '@/components/layout/AppHeader';
 import { useWorkspaceLayout } from '@/hooks/useWorkspaceLayout';
 import { Loader2, PanelLeftOpen, PanelLeft, ChevronsDown, Minimize2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 /**
@@ -34,6 +34,8 @@ export default function DoctorLayout({
   } = useWorkspaceLayout();
 
   const router = useRouter();
+  const pathname = usePathname() || '';
+  const isPrescriptionWorkspace = pathname.startsWith('/doctor/prescription');
 
   if (isLoading) {
     return (
@@ -63,8 +65,8 @@ export default function DoctorLayout({
         />
       )}
 
-      {/* Floating Left Edge Button when Sidebar is Completely Hidden */}
-      {isHidden && (
+      {/* Floating overlays suppressed on /doctor/prescription where controls live in the sticky top bar */}
+      {isHidden && !isPrescriptionWorkspace && (
         <button
           onClick={() => setSidebarState('expanded')}
           className="fixed left-0 top-20 z-40 bg-white hover:bg-blue-50 border border-slate-200 border-l-0 rounded-r-xl py-3 px-2 shadow-md text-slate-600 hover:text-blue-600 transition-all flex flex-col items-center gap-1.5 group cursor-pointer animate-in fade-in slide-in-from-left-2"
@@ -75,8 +77,7 @@ export default function DoctorLayout({
         </button>
       )}
 
-      {/* Floating Top Controls Pill when Header is Collapsed */}
-      {headerCollapsed && (
+      {headerCollapsed && !isPrescriptionWorkspace && (
         <div className="fixed top-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-slate-900/90 hover:bg-slate-900 backdrop-blur-md text-white text-xs font-medium py-1.5 px-3.5 rounded-full shadow-xl transition-all border border-slate-700/60 animate-in fade-in slide-in-from-top-2">
           <button
             onClick={() => setSidebarState(isHidden ? 'expanded' : 'hidden')}
@@ -144,7 +145,9 @@ export default function DoctorLayout({
         
         <main className={cn(
           "flex-1 overflow-x-clip animate-fade-in transition-all duration-300",
-          headerCollapsed ? "mt-2 p-2 sm:p-4 lg:p-6" : "mt-16 p-4 sm:p-6 lg:p-8"
+          isPrescriptionWorkspace
+            ? (headerCollapsed ? "h-screen overflow-hidden p-0" : "h-[calc(100vh-4rem)] mt-16 overflow-hidden p-0")
+            : (headerCollapsed ? "mt-2 p-2 sm:p-4 lg:p-6" : "mt-16 p-4 sm:p-6 lg:p-8")
         )}>
           {children}
         </main>

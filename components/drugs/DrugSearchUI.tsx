@@ -93,8 +93,8 @@ export default function DrugSearchUI({ onSelect }: DrugSearchUIProps) {
   return (
     <div className="w-full relative">
       <div className="relative group">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-600 transition-colors">
-          <Search size={20} />
+        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-blue-600 transition-colors">
+          <Search size={16} />
         </div>
         <input
           id="drug-search-input"
@@ -102,15 +102,13 @@ export default function DrugSearchUI({ onSelect }: DrugSearchUIProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search medicines (e.g. Dolo, Paracetamol)... (Press / to search)"
-          className="w-full pl-12 pr-20 py-3.5 bg-slate-50/70 border border-slate-300 rounded-lg shadow-sm focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-slate-900 transition-all text-sm"
+          className="w-full pl-9 pr-14 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-slate-900 transition-all text-xs sm:text-sm"
         />
-        <div className="absolute right-3.5 top-3.5 flex items-center pointer-events-none">
+        <div className="absolute right-2.5 inset-y-0 flex items-center pointer-events-none">
           {loading ? (
-            <div className="text-blue-600">
-              <Loader2 className="animate-spin h-5 w-5" />
-            </div>
+            <Loader2 className="animate-spin h-4 w-4 text-blue-600" />
           ) : (
-            <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded">
+            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded">
               /
             </kbd>
           )}
