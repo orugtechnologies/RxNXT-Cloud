@@ -160,6 +160,9 @@ async function sendViaMetaCloudAPI(
         }
 
         let errMsg = errorInfo.message || `Meta Cloud API request failed with HTTP status ${response.status}`;
+        if (errorInfo.error_data?.details) {
+          errMsg = `${errMsg} — ${errorInfo.error_data.details}`;
+        }
         if (response.status === 401 || errorInfo.code === 190) {
           errMsg = `Authentication Error: Meta Access Token has expired or is invalid. Please update META_WA_ACCESS_TOKEN with a Permanent System User Token in Vercel settings.`;
         }
@@ -438,6 +441,9 @@ export async function sendPrescriptionPDF(
   }
 
   const cleanPhone = sanitizePhone(patientPhone);
+  if (!cleanPhone || cleanPhone.length < 10) {
+    throw new Error('Patient phone number is missing or invalid for WhatsApp delivery.');
+  }
   const safePatientName = sanitizeTemplateParam(patientName).replace(/[^a-zA-Z0-9]/g, '_') || 'Patient';
   const docFilename = `RxNXT_Prescription_${safePatientName}.pdf`;
 
