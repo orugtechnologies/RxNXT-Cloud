@@ -858,7 +858,7 @@ function PrescriptionWorkflowContent() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                    Doctor&apos;s Advice &amp; Follow-up
+                    Doctor&apos;s Advice
                   </h3>
                 </div>
 
@@ -871,42 +871,6 @@ function PrescriptionWorkflowContent() {
                   rows={2}
                   className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-600"
                 />
-
-                <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-xs">
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <span className="text-[11px] font-semibold text-slate-600 mr-0.5 flex items-center gap-1">
-                      <Calendar size={11} className="text-slate-400" /> Follow-up:
-                    </span>
-                    {[
-                      { label: '3d', days: 3 },
-                      { label: '5d', days: 5 },
-                      { label: '7d', days: 7 },
-                      { label: '1M', days: 30 },
-                    ].map(opt => (
-                      <button
-                        key={opt.days}
-                        type="button"
-                        onClick={() => setQuickFollowUp(opt.days)}
-                        className="px-2 py-0.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-800 text-slate-700 rounded text-[11px] font-semibold cursor-pointer transition-colors"
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setFollowUpDate('')}
-                      className="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded text-[11px] font-medium cursor-pointer"
-                    >
-                      SOS
-                    </button>
-                  </div>
-                  <input
-                    type="date"
-                    value={followUpDate}
-                    onChange={(e) => setFollowUpDate(e.target.value)}
-                    className="border border-slate-300 rounded px-1.5 py-0.5 text-[11px] outline-none focus:ring-1 focus:ring-blue-600"
-                  />
-                </div>
               </div>
             </aside>
 
@@ -992,6 +956,43 @@ function PrescriptionWorkflowContent() {
                     medicines={medicines}
                     onUpdate={updateMedicine}
                     onRemove={removeMedicine}
+                  />
+                </div>
+
+                {/* Follow-up Reminder */}
+                <div className="shrink-0 border-t border-slate-200 pt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1 flex-wrap">
+                    <span className="text-[11px] font-semibold text-slate-600 mr-0.5 flex items-center gap-1">
+                      <Calendar size={11} className="text-slate-400" /> Follow-up:
+                    </span>
+                    {[
+                      { label: '3d', days: 3 },
+                      { label: '5d', days: 5 },
+                      { label: '7d', days: 7 },
+                      { label: '1M', days: 30 },
+                    ].map(opt => (
+                      <button
+                        key={opt.days}
+                        type="button"
+                        onClick={() => setQuickFollowUp(opt.days)}
+                        className="px-2 py-0.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-800 text-slate-700 rounded text-[11px] font-semibold cursor-pointer transition-colors"
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setFollowUpDate('')}
+                      className="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded text-[11px] font-medium cursor-pointer"
+                    >
+                      SOS
+                    </button>
+                  </div>
+                  <input
+                    type="date"
+                    value={followUpDate}
+                    onChange={(e) => setFollowUpDate(e.target.value)}
+                    className="border border-slate-300 rounded px-1.5 py-0.5 text-[11px] outline-none focus:ring-1 focus:ring-blue-600"
                   />
                 </div>
               </div>

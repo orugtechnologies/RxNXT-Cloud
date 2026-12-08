@@ -150,7 +150,8 @@ describe('Clinical Workspace 2-Column Refactor & Inline Cart Rows', () => {
       // Primary sections & sticky bar controls are present simultaneously
       expect(screen.getByText('Chief Complaints')).toBeInTheDocument();
       expect(screen.getByText('Diagnosis / Impression')).toBeInTheDocument();
-      expect(screen.getByText("Doctor's Advice & Follow-up")).toBeInTheDocument();
+      expect(screen.getByText("Doctor's Advice")).toBeInTheDocument();
+      expect(screen.getByText('Follow-up:')).toBeInTheDocument();
       expect(screen.getByText('Prescribed Medicines (5)')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Generate & Send Rx via WhatsApp/i })).toBeEnabled();
       expect(screen.getByText('Queue to In-House Pharmacy')).toBeInTheDocument();
