@@ -183,10 +183,6 @@ export async function POST(request: NextRequest) {
 
           if (isOptOut) {
             if (patientIds.length > 0) {
-              await prisma.patient.updateMany({
-                where: { id: { in: patientIds } },
-                data: { whatsappConsent: false },
-              });
               await prisma.reminder.updateMany({
                 where: {
                   patientId: { in: patientIds },
