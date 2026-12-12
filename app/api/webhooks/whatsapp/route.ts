@@ -201,7 +201,7 @@ export async function POST(request: NextRequest) {
             try {
               await sendWhatsAppServiceReply(
                 fromPhone,
-                'You have been unsubscribed from automated RxNXT WhatsApp prescriptions and dose reminders. Reply START anytime to re-enable, or ask your clinic for a printed/PDF copy.'
+                'You have been unsubscribed from automated RxNXT WhatsApp prescriptions and dose reminders.'
               );
             } catch (replyErr) {
               console.warn('[WhatsApp Webhook] Failed sending opt-out confirmation:', replyErr);
