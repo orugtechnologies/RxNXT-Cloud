@@ -530,17 +530,17 @@ export function buildPrescriptionDoc(data: PrescriptionPDFData): jsPDF {
   // 4. Rx Symbol & Header
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 118, 110);
+  doc.setTextColor(15, 23, 42);
   doc.text('Rx', margin, y + 2);
 
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(30, 41, 59);
+  doc.setTextColor(15, 23, 42);
   doc.text('Medication Schedule & Dosage Plan', margin + 9, y + 1.5);
 
   y += 5.5;
 
-  // 5. Medicines Table
+  // 5. Medicines Table (Lightweight Monochrome Box Grid)
   const col = {
     sno: { x: margin, w: 9 },
     medicine: { x: margin + 9, w: 61 },
@@ -549,13 +549,22 @@ export function buildPrescriptionDoc(data: PrescriptionPDFData): jsPDF {
     instructions: { x: margin + 138, w: 42 },
   };
 
+  const drawTableColumnLines = (topY: number, height: number) => {
+    doc.line(col.medicine.x, topY, col.medicine.x, topY + height);
+    doc.line(col.schedule.x, topY, col.schedule.x, topY + height);
+    doc.line(col.duration.x, topY, col.duration.x, topY + height);
+    doc.line(col.instructions.x, topY, col.instructions.x, topY + height);
+  };
+
   const headerHeight = 7.5;
-  doc.setFillColor(30, 41, 59);
-  doc.rect(margin, y, contentWidth, headerHeight, 'F');
+  doc.setDrawColor(100, 116, 139);
+  doc.setLineWidth(0.3);
+  doc.rect(margin, y, contentWidth, headerHeight, 'S');
+  drawTableColumnLines(y, headerHeight);
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(15, 23, 42);
 
   const headerY = y + 5;
   doc.text('#', col.sno.x + col.sno.w / 2, headerY, { align: 'center' });
@@ -596,14 +605,11 @@ export function buildPrescriptionDoc(data: PrescriptionPDFData): jsPDF {
 
     checkNewPage(rowHeight);
 
-    // Row background
-    doc.setFillColor(isEven ? 255 : 248, isEven ? 255 : 250, isEven ? 255 : 252);
-    doc.rect(margin, y, contentWidth, rowHeight, 'F');
-
-    // Subtle bottom border
-    doc.setDrawColor(241, 245, 249);
-    doc.setLineWidth(0.2);
-    doc.line(margin, y + rowHeight, margin + contentWidth, y + rowHeight);
+    // Lightweight box-grid row (no background fill)
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.25);
+    doc.rect(margin, y, contentWidth, rowHeight, 'S');
+    drawTableColumnLines(y, rowHeight);
 
     const rowTextY = y + 4.5;
 
@@ -630,7 +636,7 @@ export function buildPrescriptionDoc(data: PrescriptionPDFData): jsPDF {
     // Schedule
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 118, 110);
+    doc.setTextColor(15, 23, 42);
     doc.text(schedLines[0] || '-', col.schedule.x + 2, rowTextY);
     
     if (schedLines.length > 1) {
@@ -665,13 +671,13 @@ export function buildPrescriptionDoc(data: PrescriptionPDFData): jsPDF {
 
     checkNewPage(boxHeight + 5);
 
-    doc.setFillColor(254, 252, 232); // Amber-50
-    doc.setDrawColor(254, 240, 138); // Amber-200
-    doc.roundedRect(margin, y, contentWidth, boxHeight, 2, 2, 'FD');
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.25);
+    doc.rect(margin, y, contentWidth, boxHeight, 'S');
 
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(146, 64, 14);
+    doc.setTextColor(15, 23, 42);
     doc.text("Doctor's Advice & Special Instructions:", margin + 4, y + 4.5);
 
     doc.setFontSize(8);
@@ -698,13 +704,13 @@ export function buildPrescriptionDoc(data: PrescriptionPDFData): jsPDF {
       // keep raw string
     }
 
-    doc.setFillColor(240, 253, 244);
-    doc.setDrawColor(187, 247, 208);
-    doc.roundedRect(margin, y, contentWidth, 9, 2, 2, 'FD');
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.25);
+    doc.rect(margin, y, contentWidth, 9, 'S');
 
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(22, 101, 52);
+    doc.setTextColor(15, 23, 42);
     doc.text(`Next Follow-up Visit: ${formattedDate}`, margin + 4, y + 6);
 
     y += 14;
