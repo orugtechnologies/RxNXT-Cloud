@@ -489,16 +489,6 @@ export async function sendPrescriptionPDF(
                 { type: 'text', text: sanitizeTemplateParam(options.slotDetails.doctorAdvice) || 'Take medicines as directed' },
               ],
             },
-            ...(prescriptionId
-              ? [
-                  {
-                    type: 'button',
-                    sub_type: 'url',
-                    index: '0',
-                    parameters: [{ type: 'text', text: `${prescriptionId}/pdf${tokenQuery}` }],
-                  },
-                ]
-              : []),
           ],
         },
       });
@@ -543,16 +533,6 @@ export async function sendPrescriptionPDF(
               { type: 'text', text: sanitizeTemplateParam(effectiveSummary) || 'Prescription ready.' },
             ],
           },
-          ...(prescriptionId
-            ? [
-                {
-                  type: 'button',
-                  sub_type: 'url',
-                  index: '0',
-                  parameters: [{ type: 'text', text: `${prescriptionId}/pdf${tokenQuery}` }],
-                },
-              ]
-            : []),
         ],
       },
     });
