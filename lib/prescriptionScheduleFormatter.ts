@@ -253,7 +253,10 @@ export function formatPrescriptionSchedule(params: {
 
   // Duration
   let durationStr = '';
-  const detectedDuration = medicines.find((m) => m.duration)?.duration;
+  const uniqueDurations = Array.from(
+    new Set(medicines.map((m) => (m.duration || '').trim()).filter(Boolean))
+  );
+  const detectedDuration = uniqueDurations.join(', ');
   if (detectedDuration) {
     durationStr = `⏳ Duration: ${detectedDuration}`;
   }
