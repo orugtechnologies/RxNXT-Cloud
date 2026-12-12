@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth-server';
 import { prisma } from '@/lib/prisma';
 import { getClinicSubscription, isDemoEmail } from '@/lib/subscription';
+import { logAudit } from '@/lib/audit';
 
 export async function GET(request: Request) {
   const user = await getAuthenticatedUser();
@@ -106,6 +107,7 @@ export async function POST(request: Request) {
     }
 
     // Family member sharing phone number or new number: create separate patient record
+    const consentGranted = whatsappConsent !== undefined ? Boolean(whatsappConsent) : true;
     const newPatient = await prisma.patient.create({
       data: {
         clinicId,
@@ -114,8 +116,20 @@ export async function POST(request: Request) {
         age: age ? parseInt(age) : null,
         gender: gender || null,
         address: address || null,
-        whatsappConsent: whatsappConsent !== undefined ? Boolean(whatsappConsent) : true,
+        whatsappConsent: consentGranted,
+        whatsappConsentAt: new Date(),
+        whatsappConsentSource: user.role || 'RECEPTION',
       },
+    });
+
+    await logAudit({
+      clinicId,
+      userId: user.id,
+      userRole: user.role,
+      action: 'PATIENT_CREATE',
+      resourceType: 'PATIENT',
+      resourceId: newPatient.id,
+      metadata: { whatsappConsent: consentGranted },
     });
 
     return NextResponse.json({ data: {

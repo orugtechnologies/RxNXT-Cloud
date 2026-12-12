@@ -118,8 +118,10 @@ model Patient {
   address   String?
   allergies String?
   bloodGroup String?
-  whatsappConsent Boolean @default(true)
-  createdAt DateTime @default(now())
+  whatsappConsent       Boolean   @default(true)
+  whatsappConsentAt     DateTime?
+  whatsappConsentSource String?   // e.g. 'RECEPTION', 'DOCTOR', 'WHATSAPP_START'
+  createdAt             DateTime  @default(now())
   updatedAt DateTime @updatedAt
 
   encounters    Encounter[]
@@ -561,5 +563,25 @@ model LabTestResult {
   updatedAt       DateTime     @updatedAt
 
   @@index([labOrderId])
+}
+
+// ─────────────────────────────────────────────
+// DPDP AUDIT LOG (Access & Action Trail)
+// ─────────────────────────────────────────────
+model AuditLog {
+  id           String   @id @default(cuid())
+  clinicId     String
+  userId       String?
+  userRole     String?
+  action       String   // e.g. 'PATIENT_VIEW', 'PATIENT_CREATE', 'RX_CREATE', 'RX_WHATSAPP_SEND'
+  resourceType String   // e.g. 'PATIENT', 'PRESCRIPTION', 'LAB_ORDER'
+  resourceId   String?
+  metadata     String?  // Optional JSON context (no raw PII)
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([userId, createdAt])
+  @@index([resourceType, resourceId])
 }
 

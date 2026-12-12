@@ -8,6 +8,7 @@ import { formatPrescriptionSchedule } from '@/lib/prescriptionScheduleFormatter'
 import { generatePrescriptionBase64 } from '@/lib/prescriptionPdfGenerator';
 import { getCompletedLabReportsForPatient } from '@/lib/prescriptionLabHelper';
 import { getClinicSubscription, getClinicWhatsAppUsage } from '@/lib/subscription';
+import { logAudit } from '@/lib/audit';
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser();
@@ -181,6 +182,16 @@ export async function POST(request: Request) {
         slotDetails: formatted.slotDetails,
       }
     );
+
+    await logAudit({
+      clinicId: user.clinicId,
+      userId: user.id,
+      userRole: user.role,
+      action: 'RX_WHATSAPP_SEND',
+      resourceType: 'PRESCRIPTION',
+      resourceId: prescription.id,
+      metadata: { template: (result as any)?.template || 'unknown' },
+    });
 
     return NextResponse.json({ success: true, result });
   } catch (error: any) {
