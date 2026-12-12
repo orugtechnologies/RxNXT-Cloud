@@ -222,7 +222,9 @@ export function formatPrescriptionSchedule(params: {
       inst = '';
     }
 
-    return inst ? `${rawName}${strength} (${inst})` : `${rawName}${strength}`;
+    const dur = (m.duration || '').trim();
+    const meta = [inst, dur].filter(Boolean).join(' • ');
+    return meta ? `${rawName}${strength} (${meta})` : `${rawName}${strength}`;
   };
 
   medicines.forEach((m) => {
